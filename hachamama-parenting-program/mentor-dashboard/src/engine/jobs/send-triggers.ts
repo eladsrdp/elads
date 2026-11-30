@@ -11,7 +11,7 @@ const MORNING_SEND_TIME = '06:45'
 const SATURDAY_SEND_TIME = '21:00'
 const SATURDAY_INDEX = 6
 
-function sendTimeFor(calendarDate: string): string {
+export function sendTimeFor(calendarDate: string): string {
   const weekday = new Date(`${calendarDate}T00:00:00Z`).getUTCDay()
   return weekday === SATURDAY_INDEX ? SATURDAY_SEND_TIME : MORNING_SEND_TIME
 }

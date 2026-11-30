@@ -64,6 +64,20 @@ async function postToMake(url: string, payload: unknown): Promise<void> {
   }
 }
 
+// התראות תפעוליות (למשל "הודעה מתוזמנת לא נשלחה") — webhook נפרד ב-Make שמעביר לאלעד
+// WhatsApp/מייל. ה-payload לא כולל שם/טלפון של נרשמת (PII), רק מזהה קצר וסיבה.
+export interface AlertClient {
+  sendAlert(input: { text: string; issues: Array<Record<string, string | number>> }): Promise<void>
+}
+
+export function createAlertClient(webhookUrl: string): AlertClient {
+  return {
+    async sendAlert(input) {
+      await postToMake(webhookUrl, { kind: 'alert', isTemplate: false, ...input })
+    },
+  }
+}
+
 export interface FakeMakeClient extends MakeClient {
   morningTriggersSent: Array<{ phone: string; fullName: string; dayOfWeekName: string; weekNumber: number; buttonPayload: string }>
   sessionMessagesSent: Array<{ phone: string; bodyText: string; mediaUrl: string | null; mediaType: string | null }>

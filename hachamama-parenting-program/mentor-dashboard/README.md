@@ -18,6 +18,7 @@ project אחד. `server/` נשאר בריפו בלי להימחק (בכוונה,
 | GET/POST | `/api/cron/generate-daily` | `Authorization: Bearer $CRON_SECRET` | יוצרת רק את ה-trigger (לא message_deliveries, ראו למטה). אידמפוטנטית — **cron-job.org, כל שעה**: כל משתתפת מקבלת trigger אחרי חצות לפי אזור-הזמן שלה (`participants.timezone`) |
 | GET/POST | `/api/cron/send-triggers` | `Authorization: Bearer $CRON_SECRET` | טריגר בוקר — **cron-job.org, כל 15 דקות**: שולח לכל משתתפת ב-06:45 *לפי השעון המקומי שלה* (ישראל = 06:45 כמו תמיד) |
 | GET/POST | `/api/cron/drip` | `Authorization: Bearer $CRON_SECRET` | שליחה בזמן אמת — cron-job.org, כל 5 דקות (כולל הודעות יעד, ראו למטה) |
+| GET/POST | `/api/cron/health-check` | `Authorization: Bearer $CRON_SECRET` | בדיקת בריאות — **cron-job.org, כל 30 דקות**: מזהה נרשמות בלי תוכן/trigger/שליחה. כשיש תקלה: התראה ב-Make (`MAKE_ALERT_WEBHOOK_URL`, אופציונלי) + סטטוס 500 (כך ש-"Notify on failure" ב-cron-job.org מתריע גם בלי Make). הדוח בלי שם/טלפון |
 | POST | `/api/webhooks/goal-answer` | `Authorization: Bearer $MAKE_WEBHOOK_SECRET` | Make מעביר תשובת "יעד" מכל שגרת שאלון (טלפון+מספר שאלון+תשובה) — לא endpoint נשלח בפועל, רק מתזמן |
 | GET/POST | `/video-submit` | — (ציבורי) | לינק להעלאת סרטון ע"י נרשם |
 | — | `/participants`, `/content` | Supabase Auth (מנחה) | הדשבורד |
@@ -29,6 +30,7 @@ project אחד. `server/` נשאר בריפו בלי להימחק (בכוונה,
 
 - `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` — אותו פרויקט Supabase, מפתח service role.
 - `MAKE_WEBHOOK_URL` — ה-webhook URL של Make.com (לא משתנה, זה ה-URL של Make עצמו).
+- `MAKE_ALERT_WEBHOOK_URL` — (אופציונלי) webhook נפרד ב-Make להתראות תפעוליות לאלעד. סוד.
 - `SIGNUP_WEBHOOK_SECRET`, `MAKE_WEBHOOK_SECRET`, `CRON_SECRET` — אפשר להשתמש באותם
   ערכים שהיו מוגדרים ב-Vercel project הישן (`server/`), כדי לא לצטרך לעדכן secrets
   בצד Make/cron-job.org — רק את ה-URL (host) צריך לעדכן שם, לא את הטוקנים.
