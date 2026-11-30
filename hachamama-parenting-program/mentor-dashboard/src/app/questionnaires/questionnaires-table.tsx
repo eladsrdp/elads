@@ -21,6 +21,7 @@ export function QuestionnairesTable({ initialRows }: { initialRows: Questionnair
   const [number, setNumber] = useState('')
   const [week, setWeek] = useState('')
   const [title, setTitle] = useState('')
+  const [url, setUrl] = useState('')
   const [error, setError] = useState<string | null>(null)
   const dataSource = createSupabaseQuestionnairesDataSource(createSupabaseBrowserClient())
 
@@ -31,19 +32,26 @@ export function QuestionnairesTable({ initialRows }: { initialRows: Questionnair
       setError('מספר שאלון ומספר שבוע חייבים להיות מספרים שלמים חיוביים')
       return
     }
+    const cleanUrl = url.trim() ? url.trim() : null
+    // SECURITY: רק https — אותו כלל כמו ה-CHECK ב-DB (מיגרציה 0013), כדי שלא יוצג javascript:/data: כקישור.
+    if (cleanUrl !== null && !/^https:\/\/\S+$/.test(cleanUrl)) {
+      setError('הקישור חייב להתחיל ב-https:// ולא להכיל רווחים')
+      return
+    }
     setError(null)
     const cleanTitle = title.trim() ? title.trim() : null
     try {
-      await dataSource.save({ questionnaireNumber, weekNumber, title: cleanTitle })
+      await dataSource.save({ questionnaireNumber, weekNumber, title: cleanTitle, url: cleanUrl })
       setRows((prev) =>
         sortRows([
           ...prev.filter((r) => r.questionnaire_number !== questionnaireNumber),
-          { questionnaire_number: questionnaireNumber, week_number: weekNumber, title: cleanTitle },
+          { questionnaire_number: questionnaireNumber, week_number: weekNumber, title: cleanTitle, url: cleanUrl },
         ]),
       )
       setNumber('')
       setWeek('')
       setTitle('')
+      setUrl('')
     } catch {
       setError('השמירה נכשלה — נסי שוב')
     }
@@ -69,6 +77,14 @@ export function QuestionnairesTable({ initialRows }: { initialRows: Questionnair
         <input style={{ ...inputStyle, width: 110 }} placeholder="מס' שאלון" inputMode="numeric" value={number} onChange={(e) => setNumber(e.target.value)} />
         <input style={{ ...inputStyle, width: 90 }} placeholder="שבוע" inputMode="numeric" value={week} onChange={(e) => setWeek(e.target.value)} />
         <input style={{ ...inputStyle, flex: 1, minWidth: 160 }} placeholder="שם השאלון (אופציונלי)" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
+        <input
+          style={{ ...inputStyle, flex: 1, minWidth: 200, direction: 'ltr' }}
+          placeholder="קישור לשאלון (https://...)"
+          type="url"
+          value={url}
+          maxLength={2000}
+          onChange={(e) => setUrl(e.target.value)}
+        />
         <button style={buttonPrimaryStyle} onClick={handleSave}>
           שמירה
         </button>
@@ -80,6 +96,7 @@ export function QuestionnairesTable({ initialRows }: { initialRows: Questionnair
             <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>שבוע</th>
             <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>שאלון</th>
             <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>שם</th>
+            <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>קישור</th>
             <th style={{ padding: '8px 6px' }}></th>
           </tr>
         </thead>
@@ -89,6 +106,15 @@ export function QuestionnairesTable({ initialRows }: { initialRows: Questionnair
               <td style={{ padding: '6px' }}>{r.week_number}</td>
               <td style={{ padding: '6px' }}>{r.questionnaire_number}</td>
               <td style={{ padding: '6px' }}>{r.title ?? '—'}</td>
+              <td style={{ padding: '6px' }}>
+                {r.url ? (
+                  <a href={r.url} target="_blank" rel="noreferrer" style={{ color: BRAND.greenDark }}>
+                    פתיחה
+                  </a>
+                ) : (
+                  '—'
+                )}
+              </td>
               <td style={{ padding: '6px' }}>
                 <button style={buttonDangerStyle} onClick={() => handleRemove(r.questionnaire_number)}>
                   מחיקה
