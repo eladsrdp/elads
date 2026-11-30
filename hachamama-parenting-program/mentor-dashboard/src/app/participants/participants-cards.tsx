@@ -58,6 +58,10 @@ export function ParticipantsCards({
         deliveriesTotal: 0,
         assignedMentorId: null,
         assignedMentorName: null,
+        weekNumber: 0,
+        questionnaireDone: false,
+        feedbackGiven: false,
+        clicksThisWeek: 0,
       },
     ])
     setNewName('')
@@ -119,6 +123,11 @@ export function ParticipantsCards({
                 {p.missedStreak === null ? `סטטוס: ${p.status}` : `רצף אי-לחיצה: ${p.missedStreak} ימים`}
               </div>
               <div style={{ fontSize: 13, marginBottom: 2 }}>🎥 {p.videoCount} סרטונים</div>
+              {p.weekNumber > 0 && (
+                <div style={{ fontSize: 13, marginBottom: 2 }}>
+                  שבוע {p.weekNumber}: שאלון {p.questionnaireDone ? '✅' : '❌'} · משוב {p.feedbackGiven ? '✅' : '❌'} · {p.clicksThisWeek} לחיצות
+                </div>
+              )}
               <div style={{ fontSize: 13 }}>
                 נשלח {p.deliveriesSent}/{p.deliveriesTotal}
               </div>

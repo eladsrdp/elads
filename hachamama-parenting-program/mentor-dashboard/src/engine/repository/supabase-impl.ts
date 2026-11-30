@@ -7,9 +7,11 @@ import type {
   ContentDayRow,
   DailyTriggerRow,
   GoalMessageRow,
+  LiveQuestionRow,
   MessageDeliveryRow,
   MessageRow,
   ParticipantRow,
+  QuestionnaireResponseRow,
   VideoSubmissionRow,
 } from './interface'
 
@@ -86,6 +88,47 @@ export function createSupabaseDb(url: string, key: string): AppDB {
 
     async markParticipantCompleted(id) {
       await updateRow('participants', id, { status: 'completed' })
+    },
+
+    async getQuestionnaireWeek(questionnaireNumber) {
+      const row = await maybeSingleOrThrow<{ week_number: number }>(
+        'questionnaires',
+        supabase.from('questionnaires').select('week_number').eq('questionnaire_number', questionnaireNumber).maybeSingle(),
+      )
+      return row?.week_number
+    },
+
+    async upsertQuestionnaireResponse(input) {
+      const { data, error } = await supabase
+        .from('questionnaire_responses')
+        .upsert(
+          {
+            participant_id: input.participantId,
+            questionnaire_number: input.questionnaireNumber,
+            week_number: input.weekNumber,
+            answers: input.answers,
+            submitted_at: new Date().toISOString(),
+          },
+          { onConflict: 'participant_id,questionnaire_number' },
+        )
+        .select()
+        .single()
+      if (error) throw new Error(`[supabase] questionnaire_responses: ${error.message}`)
+      return data as QuestionnaireResponseRow
+    },
+
+    async createLiveQuestion(input) {
+      return insertAndReturn<LiveQuestionRow>('live_questions', {
+        participant_id: input.participantId,
+        question: input.question,
+        source: input.source,
+        week_number: input.weekNumber,
+      })
+    },
+
+    async incrementDailyTriggerClicks(id) {
+      const { error } = await supabase.rpc('increment_trigger_click', { p_trigger_id: id })
+      if (error) throw new Error(`[supabase] daily_triggers: ${error.message}`)
     },
 
     async createVideoSubmission(input) {

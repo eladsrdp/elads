@@ -19,6 +19,9 @@ project אחד. `server/` נשאר בריפו בלי להימחק (בכוונה,
 | GET/POST | `/api/cron/send-triggers` | `Authorization: Bearer $CRON_SECRET` | טריגר בוקר — **cron-job.org, כל 15 דקות**: שולח לכל משתתפת ב-06:45 *לפי השעון המקומי שלה* (ישראל = 06:45 כמו תמיד) |
 | GET/POST | `/api/cron/drip` | `Authorization: Bearer $CRON_SECRET` | שליחה בזמן אמת — cron-job.org, כל 5 דקות (כולל הודעות יעד, ראו למטה) |
 | GET/POST | `/api/cron/health-check` | `Authorization: Bearer $CRON_SECRET` | בדיקת בריאות — **cron-job.org, כל 30 דקות**: מזהה נרשמות בלי תוכן/trigger/שליחה. כשיש תקלה: התראה ב-Make (`MAKE_ALERT_WEBHOOK_URL`, אופציונלי) + סטטוס 500 (כך ש-"Notify on failure" ב-cron-job.org מתריע גם בלי Make). הדוח בלי שם/טלפון |
+| POST | `/api/webhooks/questionnaire-completed` | `Authorization: Bearer $MAKE_WEBHOOK_SECRET` | Make מעביר מילוי שאלון: `{phone, questionnaireNumber, answers?, liveQuestion?}`. השבוע נקבע מטבלת `questionnaires` (מסך `/questionnaires`), ואם אין — מיום-התוכנית |
+| POST | `/api/webhooks/live-question` | `Authorization: Bearer $MAKE_WEBHOOK_SECRET` | Make מעביר שאלה ללייב מהטופס הקבוע: `{phone, question}` (עד 2000 תווים) |
+| — | `/live-questions`, `/questionnaires` | Supabase Auth (מנחה) | מסך שאלות ללייב (סימון "נענתה"), וטבלת שאלון↔שבוע |
 | POST | `/api/webhooks/goal-answer` | `Authorization: Bearer $MAKE_WEBHOOK_SECRET` | Make מעביר תשובת "יעד" מכל שגרת שאלון (טלפון+מספר שאלון+תשובה) — לא endpoint נשלח בפועל, רק מתזמן |
 | GET/POST | `/video-submit` | — (ציבורי) | לינק להעלאת סרטון ע"י נרשם |
 | — | `/participants`, `/content` | Supabase Auth (מנחה) | הדשבורד |

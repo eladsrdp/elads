@@ -43,6 +43,8 @@ export interface DailyTriggerRow {
   content_day_number: number
   trigger_sent_at: string | null
   clicked_at: string | null
+  /** כמה פעמים נלחץ הכפתור (clicked_at = הלחיצה הראשונה). מיגרציה 0012. */
+  click_count: number
 }
 
 export type DeliveryStatus = 'pending' | 'sent'
@@ -79,8 +81,47 @@ export interface GoalMessageRow {
   sent_at: string | null
 }
 
+export type LiveQuestionSource = 'weekly' | 'standalone'
+
+export interface LiveQuestionRow {
+  id: string
+  participant_id: string
+  question: string
+  source: LiveQuestionSource
+  week_number: number | null
+  is_answered: boolean
+  created_at: string
+}
+
+export interface QuestionnaireResponseRow {
+  id: string
+  participant_id: string
+  questionnaire_number: number
+  week_number: number
+  answers: Record<string, unknown> | null
+  submitted_at: string
+}
+
 export interface AppDB {
   ping(): Promise<void>
+
+  // questionnaires (מיגרציה 0012) — מיפוי שאלון→שבוע, מילוי שאלון פר-נרשמת, שאלות ללייב.
+  /** השבוע שמוגדר לשאלון בטבלת questionnaires, או undefined אם השאלון לא רשום. */
+  getQuestionnaireWeek(questionnaireNumber: number): Promise<number | undefined>
+  /** אידמפוטנטי לפי (participant, questionnaire) — מילוי חוזר מעדכן את התשובות. */
+  upsertQuestionnaireResponse(input: {
+    participantId: string
+    questionnaireNumber: number
+    weekNumber: number
+    answers: Record<string, unknown> | null
+  }): Promise<QuestionnaireResponseRow>
+  createLiveQuestion(input: {
+    participantId: string
+    question: string
+    source: LiveQuestionSource
+    weekNumber: number | null
+  }): Promise<LiveQuestionRow>
+  incrementDailyTriggerClicks(id: string): Promise<void>
 
   // participants
   createParticipant(input: {

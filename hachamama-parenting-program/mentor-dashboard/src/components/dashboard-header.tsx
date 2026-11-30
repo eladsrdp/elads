@@ -9,10 +9,12 @@ const NAV_ITEMS = [
   { key: 'participants', href: '/participants', label: 'נרשמים' },
   { key: 'activity', href: '/activity', label: 'פעילות' },
   { key: 'content', href: '/content', label: 'תכנים' },
+  { key: 'live', href: '/live-questions', label: 'שאלות ללייב' },
+  { key: 'questionnaires', href: '/questionnaires', label: 'שאלונים' },
   { key: 'mentors', href: '/mentors/new', label: 'מנחה חדשה' },
 ] as const
 
-export function DashboardHeader({ active }: { active: 'participants' | 'activity' | 'content' | 'mentors' }) {
+export function DashboardHeader({ active }: { active: 'participants' | 'activity' | 'content' | 'live' | 'questionnaires' | 'mentors' }) {
   return (
     <header
       style={{

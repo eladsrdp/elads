@@ -26,6 +26,7 @@ function trigger(overrides: Partial<DailyTriggerRow> = {}): DailyTriggerRow {
     content_day_number: 29,
     trigger_sent_at: null,
     clicked_at: null,
+    click_count: 0,
     ...overrides,
   }
 }

@@ -40,6 +40,9 @@ export async function POST(request: Request) {
   }
 
   const now = new Date().toISOString()
+  // ספירת לחיצות (כל לחיצה, גם חוזרת) — לדשבורד המנחות. clicked_at נשאר הלחיצה הראשונה בלבד.
+  // best-effort: כשל בספירה (למשל מיגרציה 0012 עוד לא רצה) לא חוסם את שחרור ההודעות.
+  await db.incrementDailyTriggerClicks(trigger.id).catch(() => {})
   if (!trigger.clicked_at) {
     await db.markDailyTriggerClicked(trigger.id, now)
   }

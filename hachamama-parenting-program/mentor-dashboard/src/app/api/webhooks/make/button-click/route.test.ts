@@ -56,12 +56,14 @@ describe('POST /api/webhooks/make/button-click', () => {
     const trigger = { id: 't1', participant_id: 'p1', clicked_at: null, calendar_date: '2023-01-08', content_day_number: 1 }
     const participant = { id: 'p1', phone: '+972501234567' }
     const markDailyTriggerClicked = vi.fn()
+    const incrementDailyTriggerClicks = vi.fn(async () => {})
     const openOrExtendSessionWindow = vi.fn()
     const markDeliverySent = vi.fn()
     vi.mocked(getDb).mockResolvedValue({
       getDailyTrigger: async () => trigger,
       getParticipant: async () => participant,
       markDailyTriggerClicked,
+      incrementDailyTriggerClicks,
       openOrExtendSessionWindow,
       getMessagesForContentDay: async () => [],
       getDeliveriesForTrigger: async () => [],
@@ -75,6 +77,7 @@ describe('POST /api/webhooks/make/button-click', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ messages: [{ bodyText: 'הי', mediaUrl: null, mediaType: null }] })
     expect(markDailyTriggerClicked).toHaveBeenCalledWith('t1', expect.any(String))
+    expect(incrementDailyTriggerClicks).toHaveBeenCalledWith('t1') // כל לחיצה נספרת
     expect(openOrExtendSessionWindow).toHaveBeenCalledWith('p1', expect.any(String))
     expect(markDeliverySent).toHaveBeenCalledWith('d1', expect.any(String))
   })
@@ -86,6 +89,7 @@ describe('POST /api/webhooks/make/button-click', () => {
       getDailyTrigger: async () => trigger,
       getParticipant: async () => participant,
       markDailyTriggerClicked: vi.fn(),
+      incrementDailyTriggerClicks: vi.fn(async () => {}),
       openOrExtendSessionWindow: vi.fn(),
       getMessagesForContentDay: async () => [],
       getDeliveriesForTrigger: async () => [],
@@ -107,6 +111,7 @@ describe('POST /api/webhooks/make/button-click', () => {
       getDailyTrigger: async () => trigger,
       getParticipant: async () => participant,
       markDailyTriggerClicked: vi.fn(),
+      incrementDailyTriggerClicks: vi.fn(async () => {}),
       openOrExtendSessionWindow: vi.fn(),
       getMessagesForContentDay: async () => [
         { id: 'm-new', content_day_number: 1, send_offset_time: '06:00', order_in_day: 0, body_text: 'הודעה שנוספה מאוחר', media_url: null, media_type: null },

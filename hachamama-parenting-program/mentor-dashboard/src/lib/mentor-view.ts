@@ -21,6 +21,19 @@ export interface ParticipantListItem {
   deliveriesTotal: number
   assignedMentorId: string | null
   assignedMentorName: string | null
+  /** שבוע נוכחי בתוכנית (0 = עוד לא התחילה). */
+  weekNumber: number
+  /** מילאה את השאלון של השבוע הנוכחי. */
+  questionnaireDone: boolean
+  /** המנחה סימנה "נתתי משוב" לשבוע הנוכחי. */
+  feedbackGiven: boolean
+  /** סך לחיצות על כפתור הבוקר בימי השבוע הנוכחי. */
+  clicksThisWeek: number
+}
+
+/** שבוע בתוכנית לפי יום-תוכנית (יום 1 = ראשון, לכן 7 ימים לשבוע). 0 לפני שהתחילה. */
+export function weekOfProgramDay(programDay: number): number {
+  return programDay >= 1 ? Math.ceil(programDay / 7) : 0
 }
 
 export async function buildParticipantList(
@@ -32,18 +45,24 @@ export async function buildParticipantList(
   const utcToday = DateTime.fromJSDate(now).toUTC().toISODate() as string
   const lookbackDate = DateTime.fromISO(utcToday, { zone: 'utc' }).minus({ days: STREAK_LOOKBACK_DAYS + 1 }).toISODate() as string
 
-  const [participants, recentTriggers, mentors, deliveryRows, videoRows] = await Promise.all([
+  const [participants, recentTriggers, mentors, deliveryRows, videoRows, questionnaireWeeks, feedbackWeeks] = await Promise.all([
     dataSource.listParticipants(),
     dataSource.getTriggersSince(lookbackDate),
     dataSource.listMentors(),
     dataSource.getDeliveryCountsByParticipant(),
     dataSource.getVideoSubmissionCountsByParticipant(),
+    dataSource.getQuestionnaireWeeks(),
+    dataSource.getFeedbackWeeks(),
   ])
 
-  const triggersByParticipant = new Map<string, { calendarDate: string; clickedAt: string | null }[]>()
+  const marksKey = (participantId: string, week: number) => participantId + ':' + week
+  const questionnaireSet = new Set(questionnaireWeeks.map((r) => marksKey(r.participant_id, r.week_number)))
+  const feedbackSet = new Set(feedbackWeeks.map((r) => marksKey(r.participant_id, r.week_number)))
+
+  const triggersByParticipant = new Map<string, { calendarDate: string; clickedAt: string | null; contentDayNumber: number; clickCount: number }[]>()
   for (const t of recentTriggers) {
     const list = triggersByParticipant.get(t.participant_id) ?? []
-    list.push({ calendarDate: t.calendar_date, clickedAt: t.clicked_at })
+    list.push({ calendarDate: t.calendar_date, clickedAt: t.clicked_at, contentDayNumber: t.content_day_number, clickCount: t.click_count })
     triggersByParticipant.set(t.participant_id, list)
   }
 
@@ -67,6 +86,14 @@ export async function buildParticipantList(
     const todayDate = getDateStringInZone(now, p.timezone)
     const clickedToday = triggerHistory.some((t) => t.calendarDate === todayDate && t.clickedAt !== null)
     const deliveryCounts = deliveryCountsByParticipant.get(p.id) ?? { sent: 0, total: 0 }
+    const programDay = calculateProgramDayNumber(p.day1_date, todayDate)
+    const weekNumber = weekOfProgramDay(programDay)
+    const clicksThisWeek =
+      weekNumber > 0
+        ? triggerHistory
+            .filter((t) => weekOfProgramDay(t.contentDayNumber) === weekNumber)
+            .reduce((sum, t) => sum + t.clickCount, 0)
+        : 0
 
     return {
       id: p.id,
@@ -75,7 +102,7 @@ export async function buildParticipantList(
       status: p.status,
       timezone: p.timezone,
       contentVersionId: p.content_version_id,
-      programDay: calculateProgramDayNumber(p.day1_date, todayDate),
+      programDay,
       clickedToday,
       missedStreak: calculateMissedStreak(triggerHistory, todayDate, p.status),
       videoCount: videoCountByParticipant.get(p.id) ?? 0,
@@ -83,6 +110,10 @@ export async function buildParticipantList(
       deliveriesTotal: deliveryCounts.total,
       assignedMentorId: p.assigned_mentor_id,
       assignedMentorName: p.assigned_mentor_id ? (mentorNameById.get(p.assigned_mentor_id) ?? null) : null,
+      weekNumber,
+      questionnaireDone: weekNumber > 0 && questionnaireSet.has(marksKey(p.id, weekNumber)),
+      feedbackGiven: weekNumber > 0 && feedbackSet.has(marksKey(p.id, weekNumber)),
+      clicksThisWeek,
     }
   })
 }
@@ -112,6 +143,20 @@ export interface VideoSubmissionItem {
   submittedAt: string
 }
 
+export interface QuestionnaireResponseItem {
+  questionnaireNumber: number
+  weekNumber: number
+  submittedAt: string
+  answers: Array<{ question: string; answer: string }>
+}
+
+export interface FeedbackItem {
+  weekNumber: number
+  method: 'phone' | 'voice' | 'text'
+  notes: string | null
+  givenAt: string
+}
+
 export interface ParticipantDetailView {
   id: string
   fullName: string
@@ -122,6 +167,19 @@ export interface ParticipantDetailView {
   assignedMentorId: string | null
   deliveries: DeliveryHistoryItem[]
   videoSubmissions: VideoSubmissionItem[]
+  /** שבוע נוכחי בתוכנית (0 = עוד לא התחילה). */
+  weekNumber: number
+  questionnaires: QuestionnaireResponseItem[]
+  feedback: FeedbackItem[]
+}
+
+// תשובות מגיעות מ-Make/Fillout כאובייקט חופשי — ממירים לזוגות שאלה/תשובה להצגה.
+function answersToPairs(answers: Record<string, unknown> | null): Array<{ question: string; answer: string }> {
+  if (!answers) return []
+  return Object.entries(answers).map(([question, value]) => ({
+    question,
+    answer: typeof value === 'string' ? value : JSON.stringify(value),
+  }))
 }
 
 const BODY_PREVIEW_LENGTH = 60
@@ -129,14 +187,18 @@ const BODY_PREVIEW_LENGTH = 60
 export async function buildParticipantDetail(
   dataSource: MentorDataSource,
   participantId: string,
+  now: Date = new Date(),
 ): Promise<ParticipantDetailView | null> {
   const participant = await dataSource.getParticipant(participantId)
   if (!participant) return null
 
-  const [deliveries, videoSubmissions] = await Promise.all([
+  const [deliveries, videoSubmissions, questionnaireRows, feedbackRows] = await Promise.all([
     dataSource.getDeliveriesForParticipant(participantId),
     dataSource.getVideoSubmissionsForParticipant(participantId),
+    dataSource.getQuestionnaireResponsesForParticipant(participantId),
+    dataSource.getFeedbackForParticipant(participantId),
   ])
+  const todayDate = getDateStringInZone(now, participant.timezone)
 
   return {
     id: participant.id,
@@ -146,6 +208,14 @@ export async function buildParticipantDetail(
     timezone: participant.timezone,
     day1Date: participant.day1_date,
     assignedMentorId: participant.assigned_mentor_id,
+    weekNumber: weekOfProgramDay(calculateProgramDayNumber(participant.day1_date, todayDate)),
+    questionnaires: questionnaireRows.map((r) => ({
+      questionnaireNumber: r.questionnaire_number,
+      weekNumber: r.week_number,
+      submittedAt: r.submitted_at,
+      answers: answersToPairs(r.answers),
+    })),
+    feedback: feedbackRows.map((f) => ({ weekNumber: f.week_number, method: f.method, notes: f.notes, givenAt: f.given_at })),
     deliveries: [...deliveries]
       .sort((a, b) => a.scheduled_for.localeCompare(b.scheduled_for))
       .map((d) => ({

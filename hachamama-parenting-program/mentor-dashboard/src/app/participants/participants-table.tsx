@@ -70,6 +70,10 @@ export function ParticipantsTable({
           deliveriesTotal: 0,
           assignedMentorId: null,
           assignedMentorName: null,
+        weekNumber: 0,
+        questionnaireDone: false,
+        feedbackGiven: false,
+        clicksThisWeek: 0,
         },
       ])
       setNewName('')
@@ -202,6 +206,9 @@ export function ParticipantsTable({
             <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>גרסת תוכן</th>
             <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>יום בתוכנית</th>
             <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>לחץ היום?</th>
+            <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>לחיצות השבוע</th>
+            <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>שאלון השבוע</th>
+            <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>משוב השבוע</th>
             <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>סטטוס</th>
             <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>מנחה מוצמדת</th>
             <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}></th>
@@ -223,6 +230,9 @@ export function ParticipantsTable({
                 <td style={{ padding: '6px' }}>{versionName(p.contentVersionId)}</td>
                 <td style={{ padding: '6px' }}>{p.programDay}</td>
                 <td style={{ padding: '6px' }}>{p.clickedToday ? '✅' : '❌'}</td>
+                <td style={{ padding: '6px' }}>{p.weekNumber > 0 ? p.clicksThisWeek : '—'}</td>
+                <td style={{ padding: '6px' }}>{p.weekNumber > 0 ? (p.questionnaireDone ? '✅' : '❌') : '—'}</td>
+                <td style={{ padding: '6px' }}>{p.weekNumber > 0 ? (p.feedbackGiven ? '✅' : '❌') : '—'}</td>
                 <td style={{ padding: '6px' }}>{p.status}</td>
                 <td style={{ padding: '6px' }}>{p.assignedMentorName ?? '—'}</td>
                 <td style={{ padding: '6px' }}>
@@ -318,6 +328,9 @@ function EditRow({
         />
       </td>
       <td style={{ padding: '6px' }}>{participant.clickedToday ? '✅' : '❌'}</td>
+      <td style={{ padding: '6px' }}>{participant.weekNumber > 0 ? participant.clicksThisWeek : '—'}</td>
+      <td style={{ padding: '6px' }}>{participant.weekNumber > 0 ? (participant.questionnaireDone ? '✅' : '❌') : '—'}</td>
+      <td style={{ padding: '6px' }}>{participant.weekNumber > 0 ? (participant.feedbackGiven ? '✅' : '❌') : '—'}</td>
       <td style={{ padding: '6px' }}>
         <select style={textInputStyle} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="active">active</option>

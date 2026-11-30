@@ -18,6 +18,12 @@ function fakeDataSource(overrides: Partial<MentorDataSource> = {}): MentorDataSo
     updateParticipant: async () => {},
     deleteParticipant: async () => {},
     getParticipantHistoryCounts: async () => ({ triggers: 0, deliveries: 0, videoSubmissions: 0 }),
+    getQuestionnaireWeeks: async () => [],
+    getFeedbackWeeks: async () => [],
+    getQuestionnaireResponsesForParticipant: async () => [],
+    getFeedbackForParticipant: async () => [],
+    saveFeedback: async () => {},
+    deleteFeedback: async () => {},
     ...overrides,
   }
 }
@@ -47,7 +53,7 @@ describe('buildParticipantList', () => {
           content_version_id: 'v1',
         },
       ],
-      getTriggersSince: async () => [{ participant_id: 'p1', calendar_date: '2026-08-16', clicked_at: '2026-08-16T06:00:00Z' }],
+      getTriggersSince: async () => [{ participant_id: 'p1', calendar_date: '2026-08-16', clicked_at: '2026-08-16T06:00:00Z', content_day_number: 15, click_count: 1 }],
     })
 
     const result = await buildParticipantList(dataSource, new Date('2026-08-16T10:00:00Z'))
@@ -68,6 +74,10 @@ describe('buildParticipantList', () => {
         timezone: 'Asia/Jerusalem',
         contentVersionId: 'v1',
         assignedMentorName: null,
+        weekNumber: 3,
+        questionnaireDone: false,
+        feedbackGiven: false,
+        clicksThisWeek: 1,
       },
       {
         id: 'p2',
@@ -84,8 +94,51 @@ describe('buildParticipantList', () => {
         timezone: 'Asia/Jerusalem',
         contentVersionId: 'v1',
         assignedMentorName: null,
+        weekNumber: 3,
+        questionnaireDone: false,
+        feedbackGiven: false,
+        clicksThisWeek: 0,
       },
     ])
+  })
+
+  it('מעקב שבועי: שאלון/משוב נספרים רק לשבוע הנוכחי, ולחיצות מצטברות רק מימי השבוע', async () => {
+    const dataSource = fakeDataSource({
+      listParticipants: async () => [
+        { id: 'p1', full_name: 'דנה כהן', phone: '+972500000001', status: 'active', day1_date: '2026-08-02', assigned_mentor_id: null, timezone: 'Asia/Jerusalem', content_version_id: 'v1' },
+      ],
+      // היום 2026-08-16 = יום 15 = שבוע 3 (ימים 15-21).
+      getTriggersSince: async () => [
+        { participant_id: 'p1', calendar_date: '2026-08-15', clicked_at: '2026-08-15T05:00:00Z', content_day_number: 14, click_count: 5 }, // שבוע 2 — לא נספר
+        { participant_id: 'p1', calendar_date: '2026-08-16', clicked_at: '2026-08-16T05:00:00Z', content_day_number: 15, click_count: 2 },
+      ],
+      getQuestionnaireWeeks: async () => [
+        { participant_id: 'p1', week_number: 2 }, // שבוע קודם — לא נחשב
+      ],
+      getFeedbackWeeks: async () => [{ participant_id: 'p1', week_number: 3 }],
+    })
+
+    const [item] = await buildParticipantList(dataSource, new Date('2026-08-16T10:00:00Z'))
+
+    expect(item.weekNumber).toBe(3)
+    expect(item.clicksThisWeek).toBe(2)
+    expect(item.questionnaireDone).toBe(false)
+    expect(item.feedbackGiven).toBe(true)
+  })
+
+  it('נרשמת שעוד לא התחילה (יום < 1) — שבוע 0, בלי מעקב', async () => {
+    const dataSource = fakeDataSource({
+      listParticipants: async () => [
+        { id: 'p1', full_name: 'דנה כהן', phone: '+972500000001', status: 'active', day1_date: '2026-09-06', assigned_mentor_id: null, timezone: 'Asia/Jerusalem', content_version_id: 'v1' },
+      ],
+      getQuestionnaireWeeks: async () => [{ participant_id: 'p1', week_number: 0 }],
+    })
+
+    const [item] = await buildParticipantList(dataSource, new Date('2026-08-16T10:00:00Z'))
+
+    expect(item.weekNumber).toBe(0)
+    expect(item.questionnaireDone).toBe(false)
+    expect(item.clicksThisWeek).toBe(0)
   })
 
   it('מנוי בלי daily_trigger היום מסומן כלא-לחץ, לא זורק שגיאה', async () => {
@@ -174,6 +227,10 @@ describe('sortParticipantsByAttention', () => {
     timezone: 'Asia/Jerusalem',
     contentVersionId: 'v1',
     assignedMentorName: null,
+    weekNumber: 1,
+    questionnaireDone: false,
+    feedbackGiven: false,
+    clicksThisWeek: 0,
   }
 
   it('רצף גבוה יותר קודם', () => {
@@ -278,8 +335,8 @@ describe('buildParticipantList — אזורי זמן', () => {
         { id: 'ny', full_name: 'אמריקאית', phone: '+13475550100', status: 'active', day1_date: '2026-08-02', assigned_mentor_id: null, timezone: 'America/New_York', content_version_id: 'v1' },
       ],
       getTriggersSince: async () => [
-        { participant_id: 'il', calendar_date: '2026-08-16', clicked_at: '2026-08-16T05:00:00Z' },
-        { participant_id: 'ny', calendar_date: '2026-08-16', clicked_at: '2026-08-16T12:00:00Z' },
+        { participant_id: 'il', calendar_date: '2026-08-16', clicked_at: '2026-08-16T05:00:00Z', content_day_number: 16, click_count: 1 },
+        { participant_id: 'ny', calendar_date: '2026-08-16', clicked_at: '2026-08-16T12:00:00Z', content_day_number: 15, click_count: 1 },
       ],
     })
 

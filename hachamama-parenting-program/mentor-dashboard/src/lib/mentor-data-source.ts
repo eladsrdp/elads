@@ -23,6 +23,29 @@ export interface TriggerHistoryRecord {
   participant_id: string
   calendar_date: string
   clicked_at: string | null
+  content_day_number: number
+  click_count: number
+}
+
+export type FeedbackMethod = 'phone' | 'voice' | 'text'
+
+export interface WeekMarkRecord {
+  participant_id: string
+  week_number: number
+}
+
+export interface QuestionnaireResponseRecord {
+  questionnaire_number: number
+  week_number: number
+  submitted_at: string
+  answers: Record<string, unknown> | null
+}
+
+export interface FeedbackRecord {
+  week_number: number
+  method: FeedbackMethod
+  notes: string | null
+  given_at: string
 }
 
 export interface DeliveryCountRecord {
@@ -80,6 +103,19 @@ export interface MentorDataSource {
   ): Promise<void>
   deleteParticipant(id: string): Promise<void>
   getParticipantHistoryCounts(id: string): Promise<{ triggers: number; deliveries: number; videoSubmissions: number }>
+  // מעקב (מיגרציה 0012): מילוי שאלון, משוב מנחה
+  getQuestionnaireWeeks(): Promise<WeekMarkRecord[]>
+  getFeedbackWeeks(): Promise<WeekMarkRecord[]>
+  getQuestionnaireResponsesForParticipant(participantId: string): Promise<QuestionnaireResponseRecord[]>
+  getFeedbackForParticipant(participantId: string): Promise<FeedbackRecord[]>
+  saveFeedback(input: {
+    participantId: string
+    weekNumber: number
+    method: FeedbackMethod
+    notes: string | null
+    givenBy: string | null
+  }): Promise<void>
+  deleteFeedback(participantId: string, weekNumber: number): Promise<void>
 }
 
 // אין generated types ל-Supabase בפרויקט הזה (מגבלה ידועה, תואמת ל-server) — cast מפורש
@@ -106,7 +142,7 @@ export function createSupabaseMentorDataSource(supabase: SupabaseClient): Mentor
     async getTriggersSince(fromDate) {
       const { data, error } = await supabase
         .from('daily_triggers')
-        .select('participant_id, calendar_date, clicked_at')
+        .select('participant_id, calendar_date, clicked_at, content_day_number, click_count')
         .gte('calendar_date', fromDate)
       if (error) throw error
       return data as TriggerHistoryRecord[]
@@ -204,6 +240,62 @@ export function createSupabaseMentorDataSource(supabase: SupabaseClient): Mentor
 
     async deleteParticipant(id) {
       const { error } = await supabase.from('participants').delete().eq('id', id)
+      if (error) throw error
+    },
+
+    async getQuestionnaireWeeks() {
+      const { data, error } = await supabase.from('questionnaire_responses').select('participant_id, week_number')
+      if (error) throw error
+      return data as WeekMarkRecord[]
+    },
+
+    async getFeedbackWeeks() {
+      const { data, error } = await supabase.from('mentor_feedback').select('participant_id, week_number')
+      if (error) throw error
+      return data as WeekMarkRecord[]
+    },
+
+    async getQuestionnaireResponsesForParticipant(participantId) {
+      const { data, error } = await supabase
+        .from('questionnaire_responses')
+        .select('questionnaire_number, week_number, submitted_at, answers')
+        .eq('participant_id', participantId)
+        .order('week_number', { ascending: false })
+      if (error) throw error
+      return data as QuestionnaireResponseRecord[]
+    },
+
+    async getFeedbackForParticipant(participantId) {
+      const { data, error } = await supabase
+        .from('mentor_feedback')
+        .select('week_number, method, notes, given_at')
+        .eq('participant_id', participantId)
+        .order('week_number', { ascending: false })
+      if (error) throw error
+      return data as FeedbackRecord[]
+    },
+
+    async saveFeedback(input) {
+      const { error } = await supabase.from('mentor_feedback').upsert(
+        {
+          participant_id: input.participantId,
+          week_number: input.weekNumber,
+          method: input.method,
+          notes: input.notes,
+          given_by: input.givenBy,
+          given_at: new Date().toISOString(),
+        },
+        { onConflict: 'participant_id,week_number' },
+      )
+      if (error) throw error
+    },
+
+    async deleteFeedback(participantId, weekNumber) {
+      const { error } = await supabase
+        .from('mentor_feedback')
+        .delete()
+        .eq('participant_id', participantId)
+        .eq('week_number', weekNumber)
       if (error) throw error
     },
 

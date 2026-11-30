@@ -6,6 +6,7 @@ import { buildParticipantDetail } from '@/lib/mentor-view'
 import { DashboardHeader } from '@/components/dashboard-header'
 import { pageWrapperStyle, BRAND } from '@/lib/brand'
 import { ParticipantDetailContent } from './participant-detail-content'
+import { FeedbackForm, METHOD_LABELS } from './feedback-form'
 
 export default async function ParticipantDetailPage({
   params,
@@ -15,8 +16,15 @@ export default async function ParticipantDetailPage({
   const { id } = await params
   const supabase = await createSupabaseServerClient()
   const dataSource = createSupabaseMentorDataSource(supabase)
-  const [detail, mentors] = await Promise.all([buildParticipantDetail(dataSource, id), dataSource.listMentors()])
+  const [detail, mentors, userResult] = await Promise.all([
+    buildParticipantDetail(dataSource, id),
+    dataSource.listMentors(),
+    supabase.auth.getUser(),
+  ])
   if (!detail) notFound()
+  const mentorUserId = userResult.data.user?.id ?? null
+  const currentFeedback = detail.feedback.find((f) => f.weekNumber === detail.weekNumber) ?? null
+  const currentQuestionnaire = detail.questionnaires.find((q) => q.weekNumber === detail.weekNumber) ?? null
 
   return (
     <>
@@ -27,6 +35,56 @@ export default async function ParticipantDetailPage({
           טלפון: {detail.phone} | סטטוס: {detail.status} | יום 1: {detail.day1Date}
         </p>
         <ParticipantDetailContent detail={detail} mentors={mentors} />
+        {detail.weekNumber > 0 && (
+          <>
+            <p style={{ color: BRAND.greenDark }}>
+              שבוע {detail.weekNumber}: שאלון {currentQuestionnaire ? '✅ מולא' : '❌ לא מולא'}
+            </p>
+            <FeedbackForm
+              participantId={detail.id}
+              weekNumber={detail.weekNumber}
+              initial={currentFeedback}
+              mentorUserId={mentorUserId}
+            />
+          </>
+        )}
+        {detail.feedback.length > 0 && (
+          <>
+            <h2 style={{ marginTop: 24 }}>היסטוריית משוב</h2>
+            <ul>
+              {detail.feedback.map((f) => (
+                <li key={f.weekNumber}>
+                  שבוע {f.weekNumber} — {METHOD_LABELS[f.method]}
+                  {f.notes ? `: ${f.notes}` : ''}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {detail.questionnaires.length > 0 && (
+          <>
+            <h2 style={{ marginTop: 24 }}>שאלונים שמולאו</h2>
+            {detail.questionnaires.map((q) => (
+              <details key={q.questionnaireNumber} style={{ marginBottom: 8 }}>
+                <summary style={{ cursor: 'pointer', color: BRAND.greenDark }}>
+                  שאלון {q.questionnaireNumber} (שבוע {q.weekNumber}) — {q.submittedAt.slice(0, 10)}
+                </summary>
+                {q.answers.length === 0 ? (
+                  <p style={{ color: BRAND.greenMuted }}>לא נשמרו תשובות.</p>
+                ) : (
+                  <dl>
+                    {q.answers.map((a) => (
+                      <div key={a.question} style={{ marginBottom: 6 }}>
+                        <dt style={{ fontWeight: 600 }}>{a.question}</dt>
+                        <dd style={{ margin: 0 }}>{a.answer}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </details>
+            ))}
+          </>
+        )}
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: BRAND.paper }}>

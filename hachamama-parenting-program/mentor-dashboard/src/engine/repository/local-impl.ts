@@ -5,9 +5,11 @@ import type {
   ContentDayRow,
   DailyTriggerRow,
   GoalMessageRow,
+  LiveQuestionRow,
   MessageDeliveryRow,
   MessageRow,
   ParticipantRow,
+  QuestionnaireResponseRow,
   SessionWindowRow,
   VideoSubmissionRow,
 } from './interface'
@@ -24,9 +26,51 @@ export function createLocalDb(): AppDB {
   const sessionWindows = new Map<string, SessionWindowRow>()
   const videoSubmissions = new Map<string, VideoSubmissionRow>()
   const goalMessages = new Map<string, GoalMessageRow>()
+  const questionnaireWeeks = new Map<number, number>()
+  const questionnaireResponses = new Map<string, QuestionnaireResponseRow>()
+  const liveQuestions = new Map<string, LiveQuestionRow>()
 
   return {
     async ping() {},
+
+    async getQuestionnaireWeek(questionnaireNumber) {
+      return questionnaireWeeks.get(questionnaireNumber)
+    },
+
+    async upsertQuestionnaireResponse(input) {
+      const existing = [...questionnaireResponses.values()].find(
+        (r) => r.participant_id === input.participantId && r.questionnaire_number === input.questionnaireNumber,
+      )
+      const row: QuestionnaireResponseRow = {
+        id: existing?.id ?? randomUUID(),
+        participant_id: input.participantId,
+        questionnaire_number: input.questionnaireNumber,
+        week_number: input.weekNumber,
+        answers: input.answers,
+        submitted_at: new Date().toISOString(),
+      }
+      questionnaireResponses.set(row.id, row)
+      return row
+    },
+
+    async createLiveQuestion(input) {
+      const row: LiveQuestionRow = {
+        id: randomUUID(),
+        participant_id: input.participantId,
+        question: input.question,
+        source: input.source,
+        week_number: input.weekNumber,
+        is_answered: false,
+        created_at: new Date().toISOString(),
+      }
+      liveQuestions.set(row.id, row)
+      return row
+    },
+
+    async incrementDailyTriggerClicks(id) {
+      const row = dailyTriggers.get(id)
+      if (row) dailyTriggers.set(id, { ...row, click_count: row.click_count + 1 })
+    },
 
     async createParticipant(input) {
       const row: ParticipantRow = {
@@ -150,6 +194,7 @@ export function createLocalDb(): AppDB {
         content_day_number: input.contentDayNumber,
         trigger_sent_at: null,
         clicked_at: null,
+        click_count: 0,
       }
       dailyTriggers.set(row.id, row)
       return row
