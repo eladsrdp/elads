@@ -383,3 +383,8 @@
 - **Decisions:** שאלות ללייב מגיעות מ-Fillout דרך Make ל-webhook (לבקשת המשתמש) — לא נבנה דף ציבורי. "נתתי משוב" הוא סימון חדש (לא היה "שיחת טלפון" בקוד להחלפה). דחיפה מוחזקת עד שהמיגרציה רצה ואומתה (לקח 2026-11-18: פריסה לפני מיגרציה הפילה את הדשבורד).
 - **Notes / Caveats:** הדשבורד (`/participants`, `/activity`, פרטי נרשמת) שולף מהטבלאות/עמודה החדשות — **יקרוס אם ייפרס לפני המיגרציה**. ה-UI לא נבדק בדפדפן. אין dedupe לשאלה ללייב שנשלחת פעמיים מ-Make. משוב מנחה חשוף לכל המנחות (כמו שאר הנתונים). שאלה מהמשתמש: איך יש נרשמות ביום 128 כש-"התוכנית 84 ימים" — `PROGRAM_LENGTH_DAYS` = 448 (אושר 1.8), התוכן רק ~84 ימים; נרשמת מהקבוצה הראשונה כבר מעבר, ו-health-check ידווח `no_content` עליהן בכל ריצה (ממתין להחלטה).
 - **Related:** [[project-overview]]
+
+### 2026-11-30 — מיגרציה 0012 הורצה ואומתה; שלבים 3+4 נדחפו ופרוסים [shipped]
+- **What was done:** המשתמש הריץ את `0012_tracking_and_live_questions.sql` ב-Supabase ואישר שהאימות עבר (4 טבלאות + `click_count`). אחרי זה נדחף `a261cbc` והפריסה עלתה אוטומטית. אומת מול production (בלי login): `/api/webhooks/live-question` ו-`/api/webhooks/questionnaire-completed` → 401 בלי סוד (קיימים ומוגנים), `/live-questions` ו-`/questionnaires` → 307 ל-login, `/login` 200.
+- **Notes / Caveats:** **לא אומת עם משתמש מחובר** — לא נבדק שהדשבורד (`/participants`, דף נרשמת, `/live-questions`, `/questionnaires`) נטען תקין מול הטבלאות החדשות, וש-webhook אמיתי נשמר. נשאר: הקמת שני webhooks ב-Make, מילוי `/questionnaires`, והחלטה על נרשמות מעבר ליום 84 לפני הקמת cron ל-health-check.
+- **Related:** [[project-overview]]
