@@ -1,10 +1,13 @@
 // לוגיקה טהורה שמעצבת נתונים לתצוגה — מקבלת MentorDataSource, לא יודעת שום דבר על Supabase.
 // זה מה שהופך אותה לניתנת-לבדיקה בקלות מול fake (ראו mentor-view.test.ts).
 import { DateTime } from 'luxon'
-import { calculateMissedStreak, calculateProgramDayNumber, getDateStringInZone } from './program-day'
+import { calculateMissedStreak, calculateProgramDayNumber, calculateWeekdayName, getDateStringInZone } from './program-day'
 import type { MentorDataSource } from './mentor-data-source'
 
 const STREAK_LOOKBACK_DAYS = 30
+
+/** מספר ימים רצופים בלי לחיצה שממנו מסמנים נרשמת כ"לא פעילה" (תג אדום + התראה למנחה). */
+export const INACTIVE_ALERT_STREAK = 4
 
 export interface ParticipantListItem {
   id: string
@@ -27,6 +30,14 @@ export interface ParticipantListItem {
   questionnaireDone: boolean
   /** המנחה סימנה "נתתי משוב" לשבוע הנוכחי. */
   feedbackGiven: boolean
+  /** שיטת המשוב של השבוע הנוכחי (null = לא ניתן). */
+  feedbackMethod: 'phone' | 'voice' | 'text' | null
+  /** מתי ניתן המשוב של השבוע הנוכחי (ISO), null = לא ניתן. */
+  feedbackGivenAt: string | null
+  /** המיקום בשבוע, למשל "שבוע 3 · יום שלישי (3/7)". ריק לפני תחילת התוכנית. */
+  positionLabel: string
+  /** רצף ימים בלי לחיצה הגיע לסף ההתראה. */
+  inactive: boolean
   /** סך לחיצות על כפתור הבוקר בימי השבוע הנוכחי. */
   clicksThisWeek: number
 }
@@ -34,6 +45,13 @@ export interface ParticipantListItem {
 /** שבוע בתוכנית לפי יום-תוכנית (יום 1 = ראשון, לכן 7 ימים לשבוע). 0 לפני שהתחילה. */
 export function weekOfProgramDay(programDay: number): number {
   return programDay >= 1 ? Math.ceil(programDay / 7) : 0
+}
+
+/** "שבוע 3 · יום שלישי (3/7)" לפי יום-תוכנית; ריק לפני שהתחילה. */
+export function positionLabel(programDay: number): string {
+  if (programDay < 1) return ''
+  const dayInWeek = ((programDay - 1) % 7) + 1
+  return `שבוע ${weekOfProgramDay(programDay)} · יום ${calculateWeekdayName(programDay)} (${dayInWeek}/7)`
 }
 
 export async function buildParticipantList(
@@ -57,7 +75,7 @@ export async function buildParticipantList(
 
   const marksKey = (participantId: string, week: number) => participantId + ':' + week
   const questionnaireSet = new Set(questionnaireWeeks.map((r) => marksKey(r.participant_id, r.week_number)))
-  const feedbackSet = new Set(feedbackWeeks.map((r) => marksKey(r.participant_id, r.week_number)))
+  const feedbackByKey = new Map(feedbackWeeks.map((r) => [marksKey(r.participant_id, r.week_number), r]))
 
   const triggersByParticipant = new Map<string, { calendarDate: string; clickedAt: string | null; contentDayNumber: number; clickCount: number }[]>()
   for (const t of recentTriggers) {
@@ -95,6 +113,9 @@ export async function buildParticipantList(
             .reduce((sum, t) => sum + t.clickCount, 0)
         : 0
 
+    const missedStreak = calculateMissedStreak(triggerHistory, todayDate, p.status)
+    const feedbackMark = weekNumber > 0 ? feedbackByKey.get(marksKey(p.id, weekNumber)) : undefined
+
     return {
       id: p.id,
       fullName: p.full_name,
@@ -104,7 +125,11 @@ export async function buildParticipantList(
       contentVersionId: p.content_version_id,
       programDay,
       clickedToday,
-      missedStreak: calculateMissedStreak(triggerHistory, todayDate, p.status),
+      missedStreak,
+      positionLabel: positionLabel(programDay),
+      inactive: missedStreak !== null && missedStreak >= INACTIVE_ALERT_STREAK,
+      feedbackMethod: feedbackMark?.method ?? null,
+      feedbackGivenAt: feedbackMark?.given_at ?? null,
       videoCount: videoCountByParticipant.get(p.id) ?? 0,
       deliveriesSent: deliveryCounts.sent,
       deliveriesTotal: deliveryCounts.total,
@@ -112,7 +137,7 @@ export async function buildParticipantList(
       assignedMentorName: p.assigned_mentor_id ? (mentorNameById.get(p.assigned_mentor_id) ?? null) : null,
       weekNumber,
       questionnaireDone: weekNumber > 0 && questionnaireSet.has(marksKey(p.id, weekNumber)),
-      feedbackGiven: weekNumber > 0 && feedbackSet.has(marksKey(p.id, weekNumber)),
+      feedbackGiven: feedbackMark !== undefined,
       clicksThisWeek,
     }
   })
@@ -169,6 +194,8 @@ export interface ParticipantDetailView {
   videoSubmissions: VideoSubmissionItem[]
   /** שבוע נוכחי בתוכנית (0 = עוד לא התחילה). */
   weekNumber: number
+  /** המיקום בשבוע, למשל "שבוע 3 · יום שלישי (3/7)". */
+  positionLabel: string
   questionnaires: QuestionnaireResponseItem[]
   feedback: FeedbackItem[]
 }
@@ -209,6 +236,7 @@ export async function buildParticipantDetail(
     day1Date: participant.day1_date,
     assignedMentorId: participant.assigned_mentor_id,
     weekNumber: weekOfProgramDay(calculateProgramDayNumber(participant.day1_date, todayDate)),
+    positionLabel: positionLabel(calculateProgramDayNumber(participant.day1_date, todayDate)),
     questionnaires: questionnaireRows.map((r) => ({
       questionnaireNumber: r.questionnaire_number,
       weekNumber: r.week_number,

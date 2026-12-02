@@ -4,6 +4,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server'
 import { createSupabaseMentorDataSource } from '@/lib/mentor-data-source'
 import { buildParticipantDetail } from '@/lib/mentor-view'
 import { DashboardHeader } from '@/components/dashboard-header'
+import { formatDateIL } from '@/lib/program-day'
 import { pageWrapperStyle, BRAND } from '@/lib/brand'
 import { ParticipantDetailContent } from './participant-detail-content'
 import { FeedbackForm, METHOD_LABELS } from './feedback-form'
@@ -23,6 +24,7 @@ export default async function ParticipantDetailPage({
   ])
   if (!detail) notFound()
   const mentorUserId = userResult.data.user?.id ?? null
+  const mentorName = mentors.find((m) => m.user_id === detail.assignedMentorId)?.full_name ?? null
   const currentFeedback = detail.feedback.find((f) => f.weekNumber === detail.weekNumber) ?? null
   const currentQuestionnaire = detail.questionnaires.find((q) => q.weekNumber === detail.weekNumber) ?? null
 
@@ -31,6 +33,10 @@ export default async function ParticipantDetailPage({
       <DashboardHeader active="participants" />
       <main style={pageWrapperStyle}>
         <h1>{detail.fullName}</h1>
+        <p style={{ color: BRAND.greenDark, fontWeight: 600, margin: '4px 0' }}>
+          {detail.positionLabel || 'עוד לא התחילה'}
+          {mentorName ? ` · מנחה: ${mentorName}` : ' · ללא מנחה מוצמדת'}
+        </p>
         <p style={{ color: BRAND.greenMuted }}>
           טלפון: {detail.phone} | סטטוס: {detail.status} | יום 1: {detail.day1Date}
         </p>
@@ -54,7 +60,7 @@ export default async function ParticipantDetailPage({
             <ul>
               {detail.feedback.map((f) => (
                 <li key={f.weekNumber}>
-                  שבוע {f.weekNumber} — {METHOD_LABELS[f.method]}
+                  שבוע {f.weekNumber} — {METHOD_LABELS[f.method]} ({formatDateIL(f.givenAt)})
                   {f.notes ? `: ${f.notes}` : ''}
                 </li>
               ))}
@@ -67,7 +73,7 @@ export default async function ParticipantDetailPage({
             {detail.questionnaires.map((q) => (
               <details key={q.questionnaireNumber} style={{ marginBottom: 8 }}>
                 <summary style={{ cursor: 'pointer', color: BRAND.greenDark }}>
-                  שאלון {q.questionnaireNumber} (שבוע {q.weekNumber}) — {q.submittedAt.slice(0, 10)}
+                  שאלון {q.questionnaireNumber} (שבוע {q.weekNumber}) — {formatDateIL(q.submittedAt)}
                 </summary>
                 {q.answers.length === 0 ? (
                   <p style={{ color: BRAND.greenMuted }}>לא נשמרו תשובות.</p>

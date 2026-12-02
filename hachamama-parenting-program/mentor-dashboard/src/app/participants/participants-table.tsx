@@ -6,10 +6,12 @@ import Link from 'next/link'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
 import { createSupabaseMentorDataSource, type MentorRecord } from '@/lib/mentor-data-source'
 import type { ContentVersionRecord } from '@/lib/content-data-source'
-import { calculateDay1Date, calculateWeekdayName, day1DateForProgramDay, localWeekdayName } from '@/lib/program-day'
+import { calculateDay1Date, calculateWeekdayName, day1DateForProgramDay, formatDateIL, localWeekdayName } from '@/lib/program-day'
 import { canDeleteParticipant, type ParticipantListItem } from '@/lib/mentor-view'
 import { DEFAULT_TIMEZONE, timezoneLabel, timezoneOptionsFor } from '@/lib/timezones'
 import { BRAND, buttonPrimaryStyle, buttonSecondaryStyle, buttonDangerStyle } from '@/lib/brand'
+
+const FEEDBACK_SHORT = { phone: 'טלפון', voice: 'קולית', text: 'כתובה' } as const
 
 const textInputStyle = {
   padding: '6px 10px',
@@ -73,6 +75,10 @@ export function ParticipantsTable({
         weekNumber: 0,
         questionnaireDone: false,
         feedbackGiven: false,
+        feedbackMethod: null,
+        feedbackGivenAt: null,
+        positionLabel: '',
+        inactive: false,
         clicksThisWeek: 0,
         },
       ])
@@ -204,7 +210,7 @@ export function ParticipantsTable({
             <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>טלפון</th>
             <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>אזור זמן</th>
             <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>גרסת תוכן</th>
-            <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>יום בתוכנית</th>
+            <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>שבוע / יום</th>
             <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>לחץ היום?</th>
             <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>לחיצות השבוע</th>
             <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '8px 6px' }}>שאלון השבוע</th>
@@ -228,11 +234,18 @@ export function ParticipantsTable({
                 <td style={{ padding: '6px' }}>{p.phone}</td>
                 <td style={{ padding: '6px' }}>{timezoneLabel(p.timezone)}</td>
                 <td style={{ padding: '6px' }}>{versionName(p.contentVersionId)}</td>
-                <td style={{ padding: '6px' }}>{p.programDay}</td>
+                <td style={{ padding: '6px', whiteSpace: 'nowrap' }}>
+                  {p.positionLabel || `יום ${p.programDay}`}
+                  {p.inactive && (
+                    <span style={{ marginInlineStart: 6, color: BRAND.copper, fontWeight: 600 }} title={`${p.missedStreak} ימים בלי לחיצה`}>
+                      ⚠ {p.missedStreak} ימים
+                    </span>
+                  )}
+                </td>
                 <td style={{ padding: '6px' }}>{p.clickedToday ? '✅' : '❌'}</td>
                 <td style={{ padding: '6px' }}>{p.weekNumber > 0 ? p.clicksThisWeek : '—'}</td>
                 <td style={{ padding: '6px' }}>{p.weekNumber > 0 ? (p.questionnaireDone ? '✅' : '❌') : '—'}</td>
-                <td style={{ padding: '6px' }}>{p.weekNumber > 0 ? (p.feedbackGiven ? '✅' : '❌') : '—'}</td>
+                <td style={{ padding: '6px' }}>{p.weekNumber > 0 ? (p.feedbackGiven ? `✅ ${FEEDBACK_SHORT[p.feedbackMethod ?? 'text']}${p.feedbackGivenAt ? ` · ${formatDateIL(p.feedbackGivenAt).slice(0, 5)}` : ''}` : '❌') : '—'}</td>
                 <td style={{ padding: '6px' }}>{p.status}</td>
                 <td style={{ padding: '6px' }}>{p.assignedMentorName ?? '—'}</td>
                 <td style={{ padding: '6px' }}>

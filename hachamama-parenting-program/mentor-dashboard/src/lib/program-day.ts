@@ -6,6 +6,13 @@ const ISRAEL_ZONE = 'Asia/Jerusalem'
 
 const HEBREW_WEEKDAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
 
+/** רגע (ISO) כתאריך DD/MM/YYYY לפי שעון ישראל. מחרוזת ריקה אם התאריך לא תקין. */
+export function formatDateIL(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return new Intl.DateTimeFormat('en-GB', { timeZone: ISRAEL_ZONE, day: '2-digit', month: '2-digit', year: 'numeric' }).format(d)
+}
+
 /** התאריך המקומי באזור נתון (ברירת מחדל ישראל) של רגע נתון, כ-YYYY-MM-DD. */
 export function getDateStringInZone(instant: Date, zone: string = ISRAEL_ZONE): string {
   return DateTime.fromJSDate(instant).setZone(zone).toISODate() as string

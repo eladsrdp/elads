@@ -34,6 +34,12 @@ export interface WeekMarkRecord {
   week_number: number
 }
 
+/** משוב מנחה לשבוע — לתצוגה ברשימה (שיטה + מתי ניתן), בלי ההערות החופשיות. */
+export interface FeedbackMarkRecord extends WeekMarkRecord {
+  method: 'phone' | 'voice' | 'text'
+  given_at: string
+}
+
 export interface QuestionnaireResponseRecord {
   questionnaire_number: number
   week_number: number
@@ -105,7 +111,7 @@ export interface MentorDataSource {
   getParticipantHistoryCounts(id: string): Promise<{ triggers: number; deliveries: number; videoSubmissions: number }>
   // מעקב (מיגרציה 0012): מילוי שאלון, משוב מנחה
   getQuestionnaireWeeks(): Promise<WeekMarkRecord[]>
-  getFeedbackWeeks(): Promise<WeekMarkRecord[]>
+  getFeedbackWeeks(): Promise<FeedbackMarkRecord[]>
   getQuestionnaireResponsesForParticipant(participantId: string): Promise<QuestionnaireResponseRecord[]>
   getFeedbackForParticipant(participantId: string): Promise<FeedbackRecord[]>
   saveFeedback(input: {
@@ -250,9 +256,9 @@ export function createSupabaseMentorDataSource(supabase: SupabaseClient): Mentor
     },
 
     async getFeedbackWeeks() {
-      const { data, error } = await supabase.from('mentor_feedback').select('participant_id, week_number')
+      const { data, error } = await supabase.from('mentor_feedback').select('participant_id, week_number, method, given_at')
       if (error) throw error
-      return data as WeekMarkRecord[]
+      return data as FeedbackMarkRecord[]
     },
 
     async getQuestionnaireResponsesForParticipant(participantId) {

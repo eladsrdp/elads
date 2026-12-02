@@ -61,6 +61,10 @@ export function ParticipantsCards({
         weekNumber: 0,
         questionnaireDone: false,
         feedbackGiven: false,
+        feedbackMethod: null,
+        feedbackGivenAt: null,
+        positionLabel: '',
+        inactive: false,
         clicksThisWeek: 0,
       },
     ])
@@ -125,7 +129,7 @@ export function ParticipantsCards({
               <div style={{ fontSize: 13, marginBottom: 2 }}>🎥 {p.videoCount} סרטונים</div>
               {p.weekNumber > 0 && (
                 <div style={{ fontSize: 13, marginBottom: 2 }}>
-                  שבוע {p.weekNumber}: שאלון {p.questionnaireDone ? '✅' : '❌'} · משוב {p.feedbackGiven ? '✅' : '❌'} · {p.clicksThisWeek} לחיצות
+                  {p.positionLabel}: שאלון {p.questionnaireDone ? '✅' : '❌'} · משוב {p.feedbackGiven ? '✅' : '❌'} · {p.clicksThisWeek} לחיצות
                 </div>
               )}
               <div style={{ fontSize: 13 }}>

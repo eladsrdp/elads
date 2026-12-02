@@ -77,6 +77,10 @@ describe('buildParticipantList', () => {
         weekNumber: 3,
         questionnaireDone: false,
         feedbackGiven: false,
+        feedbackMethod: null,
+        feedbackGivenAt: null,
+        positionLabel: 'שבוע 3 · יום ראשון (1/7)',
+        inactive: false,
         clicksThisWeek: 1,
       },
       {
@@ -97,6 +101,10 @@ describe('buildParticipantList', () => {
         weekNumber: 3,
         questionnaireDone: false,
         feedbackGiven: false,
+        feedbackMethod: null,
+        feedbackGivenAt: null,
+        positionLabel: 'שבוע 3 · יום ראשון (1/7)',
+        inactive: false,
         clicksThisWeek: 0,
       },
     ])
@@ -115,7 +123,7 @@ describe('buildParticipantList', () => {
       getQuestionnaireWeeks: async () => [
         { participant_id: 'p1', week_number: 2 }, // שבוע קודם — לא נחשב
       ],
-      getFeedbackWeeks: async () => [{ participant_id: 'p1', week_number: 3 }],
+      getFeedbackWeeks: async () => [{ participant_id: 'p1', week_number: 3, method: 'voice' as const, given_at: '2026-08-16T08:00:00Z' }],
     })
 
     const [item] = await buildParticipantList(dataSource, new Date('2026-08-16T10:00:00Z'))
@@ -124,6 +132,25 @@ describe('buildParticipantList', () => {
     expect(item.clicksThisWeek).toBe(2)
     expect(item.questionnaireDone).toBe(false)
     expect(item.feedbackGiven).toBe(true)
+    expect(item.feedbackMethod).toBe('voice')
+    expect(item.positionLabel).toBe('שבוע 3 · יום ראשון (1/7)')
+  })
+
+  it('inactive דולק מ-4 ימים בלי לחיצה', async () => {
+    const dataSource = fakeDataSource({
+      listParticipants: async () => [
+        { id: 'p1', full_name: 'דנה כהן', phone: '+972500000001', status: 'active', day1_date: '2026-08-02', assigned_mentor_id: null, timezone: 'Asia/Jerusalem', content_version_id: 'v1' },
+      ],
+      getTriggersSince: async () => [
+        { participant_id: 'p1', calendar_date: '2026-08-13', clicked_at: null, content_day_number: 12, click_count: 0 },
+        { participant_id: 'p1', calendar_date: '2026-08-14', clicked_at: null, content_day_number: 13, click_count: 0 },
+        { participant_id: 'p1', calendar_date: '2026-08-15', clicked_at: null, content_day_number: 14, click_count: 0 },
+        { participant_id: 'p1', calendar_date: '2026-08-16', clicked_at: null, content_day_number: 15, click_count: 0 },
+      ],
+    })
+    const [item] = await buildParticipantList(dataSource, new Date('2026-08-16T10:00:00Z'))
+    expect(item.missedStreak).toBe(4)
+    expect(item.inactive).toBe(true)
   })
 
   it('נרשמת שעוד לא התחילה (יום < 1) — שבוע 0, בלי מעקב', async () => {
@@ -230,6 +257,10 @@ describe('sortParticipantsByAttention', () => {
     weekNumber: 1,
     questionnaireDone: false,
     feedbackGiven: false,
+    feedbackMethod: null,
+    feedbackGivenAt: null,
+    positionLabel: '',
+    inactive: false,
     clicksThisWeek: 0,
   }
 
