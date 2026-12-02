@@ -127,6 +127,37 @@ export function createSupabaseDb(url: string, key: string): AppDB {
       })
     },
 
+    async getMentorContact(userId) {
+      const { data, error } = await supabase.from('mentors').select('full_name, phone').eq('user_id', userId).maybeSingle()
+      if (error) throw new Error(`[supabase] mentors: ${error.message}`)
+      if (!data) return null
+      // האימייל נמצא רק ב-auth.users — נקרא עם ה-service role.
+      const { data: authData } = await supabase.auth.admin.getUserById(userId)
+      return { name: data.full_name as string, phone: (data.phone as string | null) ?? null, email: authData?.user?.email ?? null }
+    },
+
+    async recordMentorNotification(input) {
+      const { data, error } = await supabase
+        .from('mentor_notifications')
+        .upsert(
+          { participant_id: input.participantId, kind: input.kind, ref_key: input.refKey },
+          { onConflict: 'participant_id,kind,ref_key', ignoreDuplicates: true },
+        )
+        .select('id')
+      if (error) throw new Error(`[supabase] mentor_notifications: ${error.message}`)
+      return (data?.length ?? 0) > 0
+    },
+
+    async releaseMentorNotification(input) {
+      const { error } = await supabase
+        .from('mentor_notifications')
+        .delete()
+        .eq('participant_id', input.participantId)
+        .eq('kind', input.kind)
+        .eq('ref_key', input.refKey)
+      if (error) throw new Error(`[supabase] mentor_notifications: ${error.message}`)
+    },
+
     async createParticipantFile(input) {
       return insertAndReturn<ParticipantFileRow>('participant_files', {
         participant_id: input.participantId,

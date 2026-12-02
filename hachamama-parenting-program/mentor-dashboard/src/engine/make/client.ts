@@ -78,6 +78,29 @@ export function createAlertClient(webhookUrl: string): AlertClient {
   }
 }
 
+// התראה למנחה (מילוי שאלון / 4 ימים בלי פעילות) — webhook נפרד ב-Make שמעביר מייל ו/או וואטסאפ.
+// SECURITY: כולל שם נרשמת ופרטי קשר של מנחה; הולך רק ל-webhook שלנו, לא נרשם ללוגים.
+export interface MentorNotification {
+  event: 'questionnaire_filled' | 'inactive_4_days'
+  participantName: string
+  weekNumber: number
+  dayNumber: number
+  /** null = אין מנחה מוצמדת; ב-Make מנתבים לברירת מחדל. */
+  mentor: { name: string; phone: string | null; email: string | null } | null
+}
+
+export interface MentorNotifier {
+  notify(input: MentorNotification): Promise<void>
+}
+
+export function createMentorNotifier(webhookUrl: string): MentorNotifier {
+  return {
+    async notify(input) {
+      await postToMake(webhookUrl, { kind: 'mentor_notification', isTemplate: false, ...input })
+    },
+  }
+}
+
 export interface FakeMakeClient extends MakeClient {
   morningTriggersSent: Array<{ phone: string; fullName: string; dayOfWeekName: string; weekNumber: number; buttonPayload: string }>
   sessionMessagesSent: Array<{ phone: string; bodyText: string; mediaUrl: string | null; mediaType: string | null }>

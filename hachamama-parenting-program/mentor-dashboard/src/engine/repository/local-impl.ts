@@ -31,6 +31,7 @@ export function createLocalDb(): AppDB {
   const questionnaireResponses = new Map<string, QuestionnaireResponseRow>()
   const liveQuestions = new Map<string, LiveQuestionRow>()
   const participantFiles = new Map<string, ParticipantFileRow>()
+  const mentorNotifications = new Set<string>()
 
   return {
     async ping() {},
@@ -53,6 +54,21 @@ export function createLocalDb(): AppDB {
       }
       questionnaireResponses.set(row.id, row)
       return row
+    },
+
+    async getMentorContact() {
+      return null
+    },
+
+    async recordMentorNotification(input) {
+      const key = [input.participantId, input.kind, input.refKey].join('|')
+      if (mentorNotifications.has(key)) return false
+      mentorNotifications.add(key)
+      return true
+    },
+
+    async releaseMentorNotification(input) {
+      mentorNotifications.delete([input.participantId, input.kind, input.refKey].join('|'))
     },
 
     async createParticipantFile(input) {

@@ -1,8 +1,8 @@
 // חיווט יחיד, טעון פעם אחת, ל-db/makeClient/videoStorage שה-Route Handlers/Server
 // Actions משתמשים בהם — מקביל למה ש-server/api/index.ts עשה בעצמו קודם.
 import { createDb } from './repository/db'
-import { createMakeClient, createAlertClient } from './make/client'
-import type { AlertClient } from './make/client'
+import { createMakeClient, createAlertClient, createMentorNotifier } from './make/client'
+import type { AlertClient, MentorNotifier } from './make/client'
 import { createSupabaseVideoStorage, createFakeVideoStorage } from './storage/video-storage'
 import type { VideoStorage } from './storage/video-storage'
 import { createSupabasePrivateFileStorage, createFakePrivateFileStorage } from './storage/private-file-storage'
@@ -30,6 +30,17 @@ export function getAlertClient(): AlertClient | null {
     alertClientInstance = engineEnv.MAKE_ALERT_WEBHOOK_URL ? createAlertClient(engineEnv.MAKE_ALERT_WEBHOOK_URL) : null
   }
   return alertClientInstance
+}
+
+// null אם MAKE_MENTOR_NOTIFY_WEBHOOK_URL לא מוגדר — אין התראות למנחה, שאר המערכת עובדת כרגיל.
+let mentorNotifierInstance: MentorNotifier | null | undefined
+export function getMentorNotifier(): MentorNotifier | null {
+  if (mentorNotifierInstance === undefined) {
+    mentorNotifierInstance = engineEnv.MAKE_MENTOR_NOTIFY_WEBHOOK_URL
+      ? createMentorNotifier(engineEnv.MAKE_MENTOR_NOTIFY_WEBHOOK_URL)
+      : null
+  }
+  return mentorNotifierInstance
 }
 
 let privateFileStorageInstance: PrivateFileStorage | null = null

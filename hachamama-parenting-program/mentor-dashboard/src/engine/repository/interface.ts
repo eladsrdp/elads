@@ -93,6 +93,15 @@ export interface LiveQuestionRow {
   created_at: string
 }
 
+export type MentorNotificationKind = 'questionnaire_filled' | 'inactive_4_days'
+
+/** פרטי קשר של מנחה להתראות. האימייל נקרא מ-auth.users (אין עמודה ב-mentors). */
+export interface MentorContact {
+  name: string
+  phone: string | null
+  email: string | null
+}
+
 export interface ParticipantFileRow {
   id: string
   participant_id: string
@@ -133,6 +142,11 @@ export interface AppDB {
     weekNumber: number | null
   }): Promise<LiveQuestionRow>
   incrementDailyTriggerClicks(id: string): Promise<void>
+  getMentorContact(userId: string): Promise<MentorContact | null>
+  /** תובע אירוע התראה. true = נתבע עכשיו (לשלוח), false = כבר נשלח בעבר. */
+  recordMentorNotification(input: { participantId: string; kind: MentorNotificationKind; refKey: string }): Promise<boolean>
+  /** משחרר תביעה אחרי שליחה שנכשלה, כדי שניסיון הבא ישלח. */
+  releaseMentorNotification(input: { participantId: string; kind: MentorNotificationKind; refKey: string }): Promise<void>
   createParticipantFile(input: {
     participantId: string
     questionnaireNumber: number

@@ -12,6 +12,8 @@ const schema = z.object({
   MAKE_WEBHOOK_URL: z.string().optional(),
   // SECURITY: URL של webhook ב-Make להתראות תפעוליות (לאלעד). סוד — לא נכנס לקוד/git.
   MAKE_ALERT_WEBHOOK_URL: z.string().optional(),
+  // SECURITY: webhook ב-Make להתראות למנחה (מילוי שאלון / 4 ימים בלי פעילות). סוד — לא נכנס לקוד/git.
+  MAKE_MENTOR_NOTIFY_WEBHOOK_URL: z.string().optional(),
   SIGNUP_WEBHOOK_SECRET: z.string().default('dev-secret-change-me'),
   MAKE_WEBHOOK_SECRET: z.string().default('dev-secret-change-me'),
   CRON_SECRET: z.string().default('dev-secret-change-me'),

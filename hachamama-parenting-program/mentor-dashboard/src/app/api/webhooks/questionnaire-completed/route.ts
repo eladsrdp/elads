@@ -7,7 +7,8 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { calculateProgramDayNumber, calculateWeekNumber, getDateStringInZone } from '@/engine/domain/scheduling'
-import { getDb } from '@/engine/app-context'
+import { getDb, getMentorNotifier } from '@/engine/app-context'
+import { notifyMentor } from '@/engine/jobs/mentor-notify'
 import { engineEnv } from '@/engine/env'
 
 const MAX_ANSWERS_BYTES = 100_000
@@ -67,6 +68,18 @@ export async function POST(request: Request) {
   const liveQuestion = parsed.data.liveQuestion
   if (liveQuestion) {
     await db.createLiveQuestion({ participantId: participant.id, question: liveQuestion, source: 'weekly', weekNumber })
+  }
+
+  // התראה למנחה — best-effort: כשל בשליחה לא מכשיל את שמירת השאלון (Make לא צריך לנסות שוב).
+  try {
+    await notifyMentor(db, getMentorNotifier(), {
+      participant,
+      event: 'questionnaire_filled',
+      refKey: String(parsed.data.questionnaireNumber),
+      now: new Date(),
+    })
+  } catch {
+    // SECURITY: בלי הדפסת השגיאה — עלולה לכלול את כתובת ה-webhook.
   }
 
   return NextResponse.json({ weekNumber }, { status: 201 })
