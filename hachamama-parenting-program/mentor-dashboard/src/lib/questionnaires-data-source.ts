@@ -14,6 +14,11 @@ export interface QuestionnairesDataSource {
   list(): Promise<QuestionnaireRecord[]>
   /** יוצר או מעדכן (לפי מספר שאלון). */
   save(input: { questionnaireNumber: number; weekNumber: number; title: string | null; url: string | null }): Promise<void>
+  /** מעדכן שאלון קיים, כולל שינוי המספר עצמו. */
+  update(
+    oldNumber: number,
+    input: { questionnaireNumber: number; weekNumber: number; title: string | null; url: string | null },
+  ): Promise<void>
   remove(questionnaireNumber: number): Promise<void>
 }
 
@@ -34,6 +39,14 @@ export function createSupabaseQuestionnairesDataSource(supabase: SupabaseClient)
         { questionnaire_number: input.questionnaireNumber, week_number: input.weekNumber, title: input.title, url: input.url },
         { onConflict: 'questionnaire_number' },
       )
+      if (error) throw error
+    },
+
+    async update(oldNumber, input) {
+      const { error } = await supabase
+        .from('questionnaires')
+        .update({ questionnaire_number: input.questionnaireNumber, week_number: input.weekNumber, title: input.title, url: input.url })
+        .eq('questionnaire_number', oldNumber)
       if (error) throw error
     },
 

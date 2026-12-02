@@ -23,7 +23,26 @@ export function QuestionnairesTable({ initialRows }: { initialRows: Questionnair
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')
   const [error, setError] = useState<string | null>(null)
+  // מספר השאלון שנערך כרגע (null = יצירה/עדכון לפי מספר כמו קודם)
+  const [editing, setEditing] = useState<number | null>(null)
   const dataSource = createSupabaseQuestionnairesDataSource(createSupabaseBrowserClient())
+
+  function resetForm() {
+    setEditing(null)
+    setNumber('')
+    setWeek('')
+    setTitle('')
+    setUrl('')
+  }
+
+  function startEdit(r: QuestionnaireRecord) {
+    setEditing(r.questionnaire_number)
+    setNumber(String(r.questionnaire_number))
+    setWeek(String(r.week_number))
+    setTitle(r.title ?? '')
+    setUrl(r.url ?? '')
+    setError(null)
+  }
 
   async function handleSave() {
     const questionnaireNumber = Number(number)
@@ -38,20 +57,24 @@ export function QuestionnairesTable({ initialRows }: { initialRows: Questionnair
       setError('הקישור חייב להתחיל ב-https:// ולא להכיל רווחים')
       return
     }
+    // שינוי מספר לשאלון אחר שכבר קיים ידרוס אותו — חוסמים.
+    if (editing !== null && questionnaireNumber !== editing && rows.some((r) => r.questionnaire_number === questionnaireNumber)) {
+      setError(`שאלון מספר ${questionnaireNumber} כבר קיים`)
+      return
+    }
     setError(null)
     const cleanTitle = title.trim() ? title.trim() : null
+    const next = { questionnaire_number: questionnaireNumber, week_number: weekNumber, title: cleanTitle, url: cleanUrl }
     try {
-      await dataSource.save({ questionnaireNumber, weekNumber, title: cleanTitle, url: cleanUrl })
+      if (editing !== null) {
+        await dataSource.update(editing, { questionnaireNumber, weekNumber, title: cleanTitle, url: cleanUrl })
+      } else {
+        await dataSource.save({ questionnaireNumber, weekNumber, title: cleanTitle, url: cleanUrl })
+      }
       setRows((prev) =>
-        sortRows([
-          ...prev.filter((r) => r.questionnaire_number !== questionnaireNumber),
-          { questionnaire_number: questionnaireNumber, week_number: weekNumber, title: cleanTitle, url: cleanUrl },
-        ]),
+        sortRows([...prev.filter((r) => r.questionnaire_number !== questionnaireNumber && r.questionnaire_number !== editing), next]),
       )
-      setNumber('')
-      setWeek('')
-      setTitle('')
-      setUrl('')
+      resetForm()
     } catch {
       setError('השמירה נכשלה — נסי שוב')
     }
@@ -86,8 +109,13 @@ export function QuestionnairesTable({ initialRows }: { initialRows: Questionnair
           onChange={(e) => setUrl(e.target.value)}
         />
         <button style={buttonPrimaryStyle} onClick={handleSave}>
-          שמירה
+          {editing !== null ? 'שמירת שינויים' : 'שמירה'}
         </button>
+        {editing !== null && (
+          <button style={buttonDangerStyle} onClick={resetForm}>
+            ביטול
+          </button>
+        )}
       </div>
       {error && <p style={{ color: BRAND.copper }}>{error}</p>}
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -115,7 +143,10 @@ export function QuestionnairesTable({ initialRows }: { initialRows: Questionnair
                   '—'
                 )}
               </td>
-              <td style={{ padding: '6px' }}>
+              <td style={{ padding: '6px', whiteSpace: 'nowrap' }}>
+                <button style={{ ...buttonPrimaryStyle, marginInlineEnd: 6 }} onClick={() => startEdit(r)}>
+                  עריכה
+                </button>
                 <button style={buttonDangerStyle} onClick={() => handleRemove(r.questionnaire_number)}>
                   מחיקה
                 </button>
