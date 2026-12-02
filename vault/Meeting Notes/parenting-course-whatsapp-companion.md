@@ -388,3 +388,8 @@
 - **What was done:** המשתמש הריץ את `0012_tracking_and_live_questions.sql` ב-Supabase ואישר שהאימות עבר (4 טבלאות + `click_count`). אחרי זה נדחף `a261cbc` והפריסה עלתה אוטומטית. אומת מול production (בלי login): `/api/webhooks/live-question` ו-`/api/webhooks/questionnaire-completed` → 401 בלי סוד (קיימים ומוגנים), `/live-questions` ו-`/questionnaires` → 307 ל-login, `/login` 200.
 - **Notes / Caveats:** **לא אומת עם משתמש מחובר** — לא נבדק שהדשבורד (`/participants`, דף נרשמת, `/live-questions`, `/questionnaires`) נטען תקין מול הטבלאות החדשות, וש-webhook אמיתי נשמר. נשאר: הקמת שני webhooks ב-Make, מילוי `/questionnaires`, והחלטה על נרשמות מעבר ליום 84 לפני הקמת cron ל-health-check.
 - **Related:** [[project-overview]]
+
+### 2026-12-02 — עמודת URL בטבלת השאלונים (מיגרציה 0013) [shipped]
+- **What was done:** נוספה עמודה `questionnaires.url` (https בלבד, CHECK ב-DB + בדיקה במסך) ושדה/עמודת "קישור" ב-`/questionnaires`. המשתמש דיווח שהריץ את `0013_questionnaire_url.sql`; נדחף `aa3e5e1` (אחרי ניסיון push ראשון שנכשל ב-TLS חולף).
+- **Notes / Caveats:** המשתמש אמר "הרצתי" בלי לשלוח את תוצאת שאילתת האימות — לא אומת שהעמודה קיימת. הפריסה לא אומתה עם login. הקישור מוצג רק בטבלה; לא נשלח למשפחות (שלב 2).
+- **Related:** [[parenting-course-whatsapp-companion]]
