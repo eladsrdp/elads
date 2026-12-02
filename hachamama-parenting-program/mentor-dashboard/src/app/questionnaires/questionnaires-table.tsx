@@ -12,8 +12,43 @@ const inputStyle = {
   fontSize: 14,
 } as const
 
+const iconButtonStyle = {
+  background: 'none',
+  border: 'none',
+  cursor: 'pointer',
+  fontSize: 18,
+  padding: '4px 8px',
+  color: BRAND.greenDark,
+} as const
+
 function sortRows(rows: QuestionnaireRecord[]): QuestionnaireRecord[] {
   return [...rows].sort((a, b) => a.week_number - b.week_number || a.questionnaire_number - b.questionnaire_number)
+}
+
+interface Draft {
+  number: string
+  week: string
+  title: string
+  url: string
+}
+
+type Parsed = { ok: true; value: QuestionnaireRecord } | { ok: false; error: string }
+
+function parseDraft(d: Draft): Parsed {
+  const questionnaireNumber = Number(d.number)
+  const weekNumber = Number(d.week)
+  if (!Number.isInteger(questionnaireNumber) || questionnaireNumber < 1 || !Number.isInteger(weekNumber) || weekNumber < 1) {
+    return { ok: false, error: 'מספר שאלון ומספר שבוע חייבים להיות מספרים שלמים חיוביים' }
+  }
+  const url = d.url.trim() ? d.url.trim() : null
+  // SECURITY: רק https — אותו כלל כמו ה-CHECK ב-DB (מיגרציה 0013), כדי שלא יוצג javascript:/data: כקישור.
+  if (url !== null && !/^https:\/\/\S+$/.test(url)) {
+    return { ok: false, error: 'הקישור חייב להתחיל ב-https:// ולא להכיל רווחים' }
+  }
+  return {
+    ok: true,
+    value: { questionnaire_number: questionnaireNumber, week_number: weekNumber, title: d.title.trim() ? d.title.trim() : null, url },
+  }
 }
 
 export function QuestionnairesTable({ initialRows }: { initialRows: QuestionnaireRecord[] }) {
@@ -23,58 +58,60 @@ export function QuestionnairesTable({ initialRows }: { initialRows: Questionnair
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')
   const [error, setError] = useState<string | null>(null)
-  // מספר השאלון שנערך כרגע (null = יצירה/עדכון לפי מספר כמו קודם)
+  // עריכה בתוך השורה: מספר השאלון המקורי של השורה שנערכת + הטיוטה שלה.
   const [editing, setEditing] = useState<number | null>(null)
+  const [draft, setDraft] = useState<Draft>({ number: '', week: '', title: '', url: '' })
   const dataSource = createSupabaseQuestionnairesDataSource(createSupabaseBrowserClient())
 
-  function resetForm() {
-    setEditing(null)
-    setNumber('')
-    setWeek('')
-    setTitle('')
-    setUrl('')
+  async function handleAdd() {
+    const parsed = parseDraft({ number, week, title, url })
+    if (!parsed.ok) {
+      setError(parsed.error)
+      return
+    }
+    setError(null)
+    const r = parsed.value
+    try {
+      await dataSource.save({ questionnaireNumber: r.questionnaire_number, weekNumber: r.week_number, title: r.title, url: r.url })
+      setRows((prev) => sortRows([...prev.filter((x) => x.questionnaire_number !== r.questionnaire_number), r]))
+      setNumber('')
+      setWeek('')
+      setTitle('')
+      setUrl('')
+    } catch {
+      setError('השמירה נכשלה — נסי שוב')
+    }
   }
 
   function startEdit(r: QuestionnaireRecord) {
     setEditing(r.questionnaire_number)
-    setNumber(String(r.questionnaire_number))
-    setWeek(String(r.week_number))
-    setTitle(r.title ?? '')
-    setUrl(r.url ?? '')
+    setDraft({ number: String(r.questionnaire_number), week: String(r.week_number), title: r.title ?? '', url: r.url ?? '' })
     setError(null)
   }
 
-  async function handleSave() {
-    const questionnaireNumber = Number(number)
-    const weekNumber = Number(week)
-    if (!Number.isInteger(questionnaireNumber) || questionnaireNumber < 1 || !Number.isInteger(weekNumber) || weekNumber < 1) {
-      setError('מספר שאלון ומספר שבוע חייבים להיות מספרים שלמים חיוביים')
+  function cancelEdit() {
+    setEditing(null)
+    setError(null)
+  }
+
+  async function saveEdit() {
+    if (editing === null) return
+    const parsed = parseDraft(draft)
+    if (!parsed.ok) {
+      setError(parsed.error)
       return
     }
-    const cleanUrl = url.trim() ? url.trim() : null
-    // SECURITY: רק https — אותו כלל כמו ה-CHECK ב-DB (מיגרציה 0013), כדי שלא יוצג javascript:/data: כקישור.
-    if (cleanUrl !== null && !/^https:\/\/\S+$/.test(cleanUrl)) {
-      setError('הקישור חייב להתחיל ב-https:// ולא להכיל רווחים')
-      return
-    }
+    const r = parsed.value
     // שינוי מספר לשאלון אחר שכבר קיים ידרוס אותו — חוסמים.
-    if (editing !== null && questionnaireNumber !== editing && rows.some((r) => r.questionnaire_number === questionnaireNumber)) {
-      setError(`שאלון מספר ${questionnaireNumber} כבר קיים`)
+    if (r.questionnaire_number !== editing && rows.some((x) => x.questionnaire_number === r.questionnaire_number)) {
+      setError(`שאלון מספר ${r.questionnaire_number} כבר קיים`)
       return
     }
     setError(null)
-    const cleanTitle = title.trim() ? title.trim() : null
-    const next = { questionnaire_number: questionnaireNumber, week_number: weekNumber, title: cleanTitle, url: cleanUrl }
     try {
-      if (editing !== null) {
-        await dataSource.update(editing, { questionnaireNumber, weekNumber, title: cleanTitle, url: cleanUrl })
-      } else {
-        await dataSource.save({ questionnaireNumber, weekNumber, title: cleanTitle, url: cleanUrl })
-      }
-      setRows((prev) =>
-        sortRows([...prev.filter((r) => r.questionnaire_number !== questionnaireNumber && r.questionnaire_number !== editing), next]),
-      )
-      resetForm()
+      await dataSource.update(editing, { questionnaireNumber: r.questionnaire_number, weekNumber: r.week_number, title: r.title, url: r.url })
+      setRows((prev) => sortRows([...prev.filter((x) => x.questionnaire_number !== editing), r]))
+      setEditing(null)
     } catch {
       setError('השמירה נכשלה — נסי שוב')
     }
@@ -90,11 +127,16 @@ export function QuestionnairesTable({ initialRows }: { initialRows: Questionnair
     }
   }
 
+  function onEditKey(e: React.KeyboardEvent) {
+    if (e.key === 'Enter') saveEdit()
+    if (e.key === 'Escape') cancelEdit()
+  }
+
   return (
     <div>
       <p style={{ color: BRAND.greenMuted }}>
         מספר השאלון הוא המספר ש-Make שולח ב-<code>questionnaireNumber</code>. שאלון שלא רשום כאן ישויך לשבוע הנוכחי של הנרשמת.
-        הזנת מספר קיים מעדכנת אותו.
+        הזנת מספר קיים בטופס ההוספה מעדכנת אותו. לעריכה לחצי על העיפרון בשורה.
       </p>
       <div style={{ display: 'flex', gap: 8, margin: '16px 0', flexWrap: 'wrap', alignItems: 'center' }}>
         <input style={{ ...inputStyle, width: 110 }} placeholder="מס' שאלון" inputMode="numeric" value={number} onChange={(e) => setNumber(e.target.value)} />
@@ -108,14 +150,9 @@ export function QuestionnairesTable({ initialRows }: { initialRows: Questionnair
           maxLength={2000}
           onChange={(e) => setUrl(e.target.value)}
         />
-        <button style={buttonPrimaryStyle} onClick={handleSave}>
-          {editing !== null ? 'שמירת שינויים' : 'שמירה'}
+        <button style={buttonPrimaryStyle} onClick={handleAdd}>
+          הוספה
         </button>
-        {editing !== null && (
-          <button style={buttonDangerStyle} onClick={resetForm}>
-            ביטול
-          </button>
-        )}
       </div>
       {error && <p style={{ color: BRAND.copper }}>{error}</p>}
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -129,30 +166,83 @@ export function QuestionnairesTable({ initialRows }: { initialRows: Questionnair
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
-            <tr key={r.questionnaire_number} style={{ borderTop: `1px solid ${BRAND.border}` }}>
-              <td style={{ padding: '6px' }}>{r.week_number}</td>
-              <td style={{ padding: '6px' }}>{r.questionnaire_number}</td>
-              <td style={{ padding: '6px' }}>{r.title ?? '—'}</td>
-              <td style={{ padding: '6px' }}>
-                {r.url ? (
-                  <a href={r.url} target="_blank" rel="noreferrer" style={{ color: BRAND.greenDark }}>
-                    פתיחה
-                  </a>
-                ) : (
-                  '—'
-                )}
-              </td>
-              <td style={{ padding: '6px', whiteSpace: 'nowrap' }}>
-                <button style={{ ...buttonPrimaryStyle, marginInlineEnd: 6 }} onClick={() => startEdit(r)}>
-                  עריכה
-                </button>
-                <button style={buttonDangerStyle} onClick={() => handleRemove(r.questionnaire_number)}>
-                  מחיקה
-                </button>
-              </td>
-            </tr>
-          ))}
+          {rows.map((r) =>
+            editing === r.questionnaire_number ? (
+              <tr key={r.questionnaire_number} style={{ borderTop: `1px solid ${BRAND.border}`, background: BRAND.paper }}>
+                <td style={{ padding: '6px' }}>
+                  <input
+                    style={{ ...inputStyle, width: 70 }}
+                    inputMode="numeric"
+                    aria-label="שבוע"
+                    value={draft.week}
+                    onChange={(e) => setDraft({ ...draft, week: e.target.value })}
+                    onKeyDown={onEditKey}
+                  />
+                </td>
+                <td style={{ padding: '6px' }}>
+                  <input
+                    style={{ ...inputStyle, width: 80 }}
+                    inputMode="numeric"
+                    aria-label="מספר שאלון"
+                    value={draft.number}
+                    onChange={(e) => setDraft({ ...draft, number: e.target.value })}
+                    onKeyDown={onEditKey}
+                  />
+                </td>
+                <td style={{ padding: '6px' }}>
+                  <input
+                    style={{ ...inputStyle, width: '100%' }}
+                    aria-label="שם"
+                    value={draft.title}
+                    maxLength={200}
+                    onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                    onKeyDown={onEditKey}
+                  />
+                </td>
+                <td style={{ padding: '6px' }}>
+                  <input
+                    style={{ ...inputStyle, width: '100%', direction: 'ltr' }}
+                    aria-label="קישור"
+                    value={draft.url}
+                    maxLength={2000}
+                    onChange={(e) => setDraft({ ...draft, url: e.target.value })}
+                    onKeyDown={onEditKey}
+                  />
+                </td>
+                <td style={{ padding: '6px', whiteSpace: 'nowrap' }}>
+                  <button style={iconButtonStyle} title="שמירה" aria-label="שמירה" onClick={saveEdit}>
+                    ✓
+                  </button>
+                  <button style={{ ...iconButtonStyle, color: BRAND.copper }} title="ביטול" aria-label="ביטול" onClick={cancelEdit}>
+                    ✕
+                  </button>
+                </td>
+              </tr>
+            ) : (
+              <tr key={r.questionnaire_number} style={{ borderTop: `1px solid ${BRAND.border}` }}>
+                <td style={{ padding: '6px' }}>{r.week_number}</td>
+                <td style={{ padding: '6px' }}>{r.questionnaire_number}</td>
+                <td style={{ padding: '6px' }}>{r.title ?? '—'}</td>
+                <td style={{ padding: '6px' }}>
+                  {r.url ? (
+                    <a href={r.url} target="_blank" rel="noreferrer" style={{ color: BRAND.greenDark }}>
+                      פתיחה
+                    </a>
+                  ) : (
+                    '—'
+                  )}
+                </td>
+                <td style={{ padding: '6px', whiteSpace: 'nowrap' }}>
+                  <button style={iconButtonStyle} title="עריכה" aria-label="עריכה" onClick={() => startEdit(r)}>
+                    ✎
+                  </button>
+                  <button style={buttonDangerStyle} onClick={() => handleRemove(r.questionnaire_number)}>
+                    מחיקה
+                  </button>
+                </td>
+              </tr>
+            ),
+          )}
         </tbody>
       </table>
       {rows.length === 0 && <p style={{ color: BRAND.greenMuted }}>עדיין לא הוגדרו שאלונים.</p>}
