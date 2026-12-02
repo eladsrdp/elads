@@ -22,6 +22,7 @@ function fakeDataSource(overrides: Partial<MentorDataSource> = {}): MentorDataSo
     getFeedbackWeeks: async () => [],
     getQuestionnaireResponsesForParticipant: async () => [],
     getFeedbackForParticipant: async () => [],
+    getFilesForParticipant: async () => [],
     saveFeedback: async () => {},
     deleteFeedback: async () => {},
     ...overrides,

@@ -47,6 +47,14 @@ export interface QuestionnaireResponseRecord {
   answers: Record<string, unknown> | null
 }
 
+export interface ParticipantFileRecord {
+  id: string
+  questionnaire_number: number
+  week_number: number
+  size_bytes: number
+  uploaded_at: string
+}
+
 export interface FeedbackRecord {
   week_number: number
   method: FeedbackMethod
@@ -114,6 +122,7 @@ export interface MentorDataSource {
   getFeedbackWeeks(): Promise<FeedbackMarkRecord[]>
   getQuestionnaireResponsesForParticipant(participantId: string): Promise<QuestionnaireResponseRecord[]>
   getFeedbackForParticipant(participantId: string): Promise<FeedbackRecord[]>
+  getFilesForParticipant(participantId: string): Promise<ParticipantFileRecord[]>
   saveFeedback(input: {
     participantId: string
     weekNumber: number
@@ -269,6 +278,17 @@ export function createSupabaseMentorDataSource(supabase: SupabaseClient): Mentor
         .order('week_number', { ascending: false })
       if (error) throw error
       return data as QuestionnaireResponseRecord[]
+    },
+
+    // PDF של תשובות שאלון. נתיב האחסון לא נשלף לדפדפן — הקישור החתום נוצר בשרת (actions.ts).
+    async getFilesForParticipant(participantId) {
+      const { data, error } = await supabase
+        .from('participant_files')
+        .select('id, questionnaire_number, week_number, size_bytes, uploaded_at')
+        .eq('participant_id', participantId)
+        .order('uploaded_at', { ascending: false })
+      if (error) throw error
+      return data as ParticipantFileRecord[]
     },
 
     async getFeedbackForParticipant(participantId) {

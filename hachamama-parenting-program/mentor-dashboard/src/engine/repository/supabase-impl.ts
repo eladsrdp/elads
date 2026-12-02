@@ -8,6 +8,7 @@ import type {
   DailyTriggerRow,
   GoalMessageRow,
   LiveQuestionRow,
+  ParticipantFileRow,
   MessageDeliveryRow,
   MessageRow,
   ParticipantRow,
@@ -123,6 +124,17 @@ export function createSupabaseDb(url: string, key: string): AppDB {
         question: input.question,
         source: input.source,
         week_number: input.weekNumber,
+      })
+    },
+
+    async createParticipantFile(input) {
+      return insertAndReturn<ParticipantFileRow>('participant_files', {
+        participant_id: input.participantId,
+        questionnaire_number: input.questionnaireNumber,
+        week_number: input.weekNumber,
+        storage_path: input.storagePath,
+        original_name: input.originalName,
+        size_bytes: input.sizeBytes,
       })
     },
 

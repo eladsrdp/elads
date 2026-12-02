@@ -175,6 +175,14 @@ export interface QuestionnaireResponseItem {
   answers: Array<{ question: string; answer: string }>
 }
 
+export interface ParticipantFileItem {
+  id: string
+  questionnaireNumber: number
+  weekNumber: number
+  sizeBytes: number
+  uploadedAt: string
+}
+
 export interface FeedbackItem {
   weekNumber: number
   method: 'phone' | 'voice' | 'text'
@@ -197,6 +205,7 @@ export interface ParticipantDetailView {
   /** המיקום בשבוע, למשל "שבוע 3 · יום שלישי (3/7)". */
   positionLabel: string
   questionnaires: QuestionnaireResponseItem[]
+  files: ParticipantFileItem[]
   feedback: FeedbackItem[]
 }
 
@@ -219,11 +228,12 @@ export async function buildParticipantDetail(
   const participant = await dataSource.getParticipant(participantId)
   if (!participant) return null
 
-  const [deliveries, videoSubmissions, questionnaireRows, feedbackRows] = await Promise.all([
+  const [deliveries, videoSubmissions, questionnaireRows, feedbackRows, fileRows] = await Promise.all([
     dataSource.getDeliveriesForParticipant(participantId),
     dataSource.getVideoSubmissionsForParticipant(participantId),
     dataSource.getQuestionnaireResponsesForParticipant(participantId),
     dataSource.getFeedbackForParticipant(participantId),
+    dataSource.getFilesForParticipant(participantId),
   ])
   const todayDate = getDateStringInZone(now, participant.timezone)
 
@@ -242,6 +252,13 @@ export async function buildParticipantDetail(
       weekNumber: r.week_number,
       submittedAt: r.submitted_at,
       answers: answersToPairs(r.answers),
+    })),
+    files: fileRows.map((f) => ({
+      id: f.id,
+      questionnaireNumber: f.questionnaire_number,
+      weekNumber: f.week_number,
+      sizeBytes: f.size_bytes,
+      uploadedAt: f.uploaded_at,
     })),
     feedback: feedbackRows.map((f) => ({ weekNumber: f.week_number, method: f.method, notes: f.notes, givenAt: f.given_at })),
     deliveries: [...deliveries]

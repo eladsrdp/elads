@@ -5,6 +5,8 @@ import { createMakeClient, createAlertClient } from './make/client'
 import type { AlertClient } from './make/client'
 import { createSupabaseVideoStorage, createFakeVideoStorage } from './storage/video-storage'
 import type { VideoStorage } from './storage/video-storage'
+import { createSupabasePrivateFileStorage, createFakePrivateFileStorage } from './storage/private-file-storage'
+import type { PrivateFileStorage } from './storage/private-file-storage'
 import { engineEnv } from './env'
 import type { AppDB } from './repository/interface'
 import type { MakeClient } from './make/client'
@@ -28,6 +30,17 @@ export function getAlertClient(): AlertClient | null {
     alertClientInstance = engineEnv.MAKE_ALERT_WEBHOOK_URL ? createAlertClient(engineEnv.MAKE_ALERT_WEBHOOK_URL) : null
   }
   return alertClientInstance
+}
+
+let privateFileStorageInstance: PrivateFileStorage | null = null
+export function getPrivateFileStorage(): PrivateFileStorage {
+  if (!privateFileStorageInstance) {
+    privateFileStorageInstance =
+      engineEnv.SUPABASE_URL && engineEnv.SUPABASE_SERVICE_KEY
+        ? createSupabasePrivateFileStorage(engineEnv.SUPABASE_URL, engineEnv.SUPABASE_SERVICE_KEY)
+        : createFakePrivateFileStorage()
+  }
+  return privateFileStorageInstance
 }
 
 let videoStorageInstance: VideoStorage | null = null

@@ -93,6 +93,17 @@ export interface LiveQuestionRow {
   created_at: string
 }
 
+export interface ParticipantFileRow {
+  id: string
+  participant_id: string
+  questionnaire_number: number
+  week_number: number
+  storage_path: string
+  original_name: string | null
+  size_bytes: number
+  uploaded_at: string
+}
+
 export interface QuestionnaireResponseRow {
   id: string
   participant_id: string
@@ -122,6 +133,14 @@ export interface AppDB {
     weekNumber: number | null
   }): Promise<LiveQuestionRow>
   incrementDailyTriggerClicks(id: string): Promise<void>
+  createParticipantFile(input: {
+    participantId: string
+    questionnaireNumber: number
+    weekNumber: number
+    storagePath: string
+    originalName: string | null
+    sizeBytes: number
+  }): Promise<ParticipantFileRow>
 
   // participants
   createParticipant(input: {

@@ -6,6 +6,7 @@ import type {
   DailyTriggerRow,
   GoalMessageRow,
   LiveQuestionRow,
+  ParticipantFileRow,
   MessageDeliveryRow,
   MessageRow,
   ParticipantRow,
@@ -29,6 +30,7 @@ export function createLocalDb(): AppDB {
   const questionnaireWeeks = new Map<number, number>()
   const questionnaireResponses = new Map<string, QuestionnaireResponseRow>()
   const liveQuestions = new Map<string, LiveQuestionRow>()
+  const participantFiles = new Map<string, ParticipantFileRow>()
 
   return {
     async ping() {},
@@ -50,6 +52,21 @@ export function createLocalDb(): AppDB {
         submitted_at: new Date().toISOString(),
       }
       questionnaireResponses.set(row.id, row)
+      return row
+    },
+
+    async createParticipantFile(input) {
+      const row: ParticipantFileRow = {
+        id: randomUUID(),
+        participant_id: input.participantId,
+        questionnaire_number: input.questionnaireNumber,
+        week_number: input.weekNumber,
+        storage_path: input.storagePath,
+        original_name: input.originalName,
+        size_bytes: input.sizeBytes,
+        uploaded_at: new Date().toISOString(),
+      }
+      participantFiles.set(row.id, row)
       return row
     },
 

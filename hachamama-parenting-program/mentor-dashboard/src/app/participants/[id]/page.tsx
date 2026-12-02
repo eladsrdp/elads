@@ -8,6 +8,7 @@ import { formatDateIL } from '@/lib/program-day'
 import { pageWrapperStyle, BRAND } from '@/lib/brand'
 import { ParticipantDetailContent } from './participant-detail-content'
 import { FeedbackForm, METHOD_LABELS } from './feedback-form'
+import { PdfLink } from './pdf-link'
 
 export default async function ParticipantDetailPage({
   params,
@@ -89,6 +90,20 @@ export default async function ParticipantDetailPage({
                 )}
               </details>
             ))}
+          </>
+        )}
+        {detail.files.length > 0 && (
+          <>
+            <h2 style={{ marginTop: 24 }}>קבצי PDF של שאלונים</h2>
+            <ul style={{ listStyle: 'none', padding: 0 }}>
+              {detail.files.map((f) => (
+                <li key={f.id} style={{ marginBottom: 6 }}>
+                  <PdfLink fileId={f.id} label={`📄 שאלון ${f.questionnaireNumber} (שבוע ${f.weekNumber})`} />
+                  {' — '}
+                  {formatDateIL(f.uploadedAt)}
+                </li>
+              ))}
+            </ul>
           </>
         )}
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
