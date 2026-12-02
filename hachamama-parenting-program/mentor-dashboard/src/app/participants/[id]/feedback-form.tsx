@@ -1,4 +1,5 @@
-// "נתתי משוב" — סימון V לשבוע הנוכחי + באיזה אופן ניתן המשוב + תוכן חופשי.
+// "נתתי משוב" — סימון V לשבוע שנבחר + באיזה אופן ניתן המשוב + תוכן חופשי.
+// המנחה בוחרת על איזה שבוע (1 עד השבוע הנוכחי); ברירת מחדל = השבוע הנוכחי.
 // כתיבה ישירות ל-Supabase מהדפדפן (RLS מגביל למנחות) — כמו שאר מסכי המנחות.
 'use client'
 
@@ -26,35 +27,47 @@ const inputStyle = {
 
 export function FeedbackForm({
   participantId,
-  weekNumber,
-  initial,
+  currentWeek,
+  feedbacks,
   mentorUserId,
 }: {
   participantId: string
-  weekNumber: number
-  initial: FeedbackItem | null
+  /** השבוע הנוכחי של הנרשמת — השבוע האחרון שאפשר לבחור. */
+  currentWeek: number
+  /** כל המשובים שניתנו עד כה (לטעינת שבוע קיים לעריכה). */
+  feedbacks: FeedbackItem[]
   mentorUserId: string | null
 }) {
   const router = useRouter()
-  const [method, setMethod] = useState<FeedbackMethod>(initial?.method ?? 'phone')
-  const [notes, setNotes] = useState(initial?.notes ?? '')
-  const [given, setGiven] = useState(initial !== null)
+  const [items, setItems] = useState(feedbacks)
+  const [weekNumber, setWeekNumber] = useState(currentWeek)
+  const existing = items.find((f) => f.weekNumber === weekNumber) ?? null
+  const [method, setMethod] = useState<FeedbackMethod>(existing?.method ?? 'phone')
+  const [notes, setNotes] = useState(existing?.notes ?? '')
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const dataSource = createSupabaseMentorDataSource(createSupabaseBrowserClient())
+  const given = existing !== null
+  const weeks = Array.from({ length: currentWeek }, (_, i) => i + 1)
+
+  function selectWeek(week: number) {
+    setWeekNumber(week)
+    const found = items.find((f) => f.weekNumber === week) ?? null
+    setMethod(found?.method ?? 'phone')
+    setNotes(found?.notes ?? '')
+    setMessage(null)
+  }
 
   async function handleSave() {
     setBusy(true)
     setMessage(null)
+    const cleanNotes = notes.trim() ? notes.trim() : null
     try {
-      await dataSource.saveFeedback({
-        participantId,
-        weekNumber,
-        method,
-        notes: notes.trim() ? notes.trim() : null,
-        givenBy: mentorUserId,
-      })
-      setGiven(true)
+      await dataSource.saveFeedback({ participantId, weekNumber, method, notes: cleanNotes, givenBy: mentorUserId })
+      setItems((prev) => [
+        ...prev.filter((f) => f.weekNumber !== weekNumber),
+        { weekNumber, method, notes: cleanNotes, givenAt: new Date().toISOString() },
+      ])
       setMessage('נשמר ✅')
       router.refresh()
     } catch {
@@ -70,7 +83,7 @@ export function FeedbackForm({
     setMessage(null)
     try {
       await dataSource.deleteFeedback(participantId, weekNumber)
-      setGiven(false)
+      setItems((prev) => prev.filter((f) => f.weekNumber !== weekNumber))
       setNotes('')
       setMessage('הסימון בוטל')
       router.refresh()
@@ -87,6 +100,17 @@ export function FeedbackForm({
         משוב מנחה — שבוע {weekNumber} {given ? '✅ ניתן' : ''}
       </h2>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
+        <label htmlFor="feedback-week" style={{ color: BRAND.greenDark, fontSize: 14 }}>
+          שבוע
+        </label>
+        <select id="feedback-week" style={inputStyle} value={weekNumber} onChange={(e) => selectWeek(Number(e.target.value))}>
+          {weeks.map((w) => (
+            <option key={w} value={w}>
+              {w === currentWeek ? `שבוע ${w} (נוכחי)` : `שבוע ${w}`}
+              {items.some((f) => f.weekNumber === w) ? ' ✅' : ''}
+            </option>
+          ))}
+        </select>
         <label htmlFor="feedback-method" style={{ color: BRAND.greenDark, fontSize: 14 }}>
           אופן המשוב
         </label>

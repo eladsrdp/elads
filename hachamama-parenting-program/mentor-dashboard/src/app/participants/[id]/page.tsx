@@ -26,7 +26,6 @@ export default async function ParticipantDetailPage({
   if (!detail) notFound()
   const mentorUserId = userResult.data.user?.id ?? null
   const mentorName = mentors.find((m) => m.user_id === detail.assignedMentorId)?.full_name ?? null
-  const currentFeedback = detail.feedback.find((f) => f.weekNumber === detail.weekNumber) ?? null
   const currentQuestionnaire = detail.questionnaires.find((q) => q.weekNumber === detail.weekNumber) ?? null
 
   return (
@@ -49,8 +48,8 @@ export default async function ParticipantDetailPage({
             </p>
             <FeedbackForm
               participantId={detail.id}
-              weekNumber={detail.weekNumber}
-              initial={currentFeedback}
+              currentWeek={detail.weekNumber}
+              feedbacks={detail.feedback}
               mentorUserId={mentorUserId}
             />
           </>
