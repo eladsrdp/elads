@@ -7,6 +7,13 @@ import { BRAND } from '@/lib/brand'
 
 const SOURCE_LABELS = { weekly: 'שאלון שבועי', standalone: 'טופס ללייב' } as const
 
+// DD/MM/YYYY לפי שעון ישראל (לא לפי UTC).
+function formatDate(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d)
+}
+
 export function LiveQuestionsList({ initialQuestions }: { initialQuestions: LiveQuestionItem[] }) {
   const [questions, setQuestions] = useState(initialQuestions)
   const [showAnswered, setShowAnswered] = useState(false)
@@ -54,7 +61,7 @@ export function LiveQuestionsList({ initialQuestions }: { initialQuestions: Live
               <span>{q.participantName}</span>
               <span>{SOURCE_LABELS[q.source]}</span>
               {q.weekNumber !== null && <span>שבוע {q.weekNumber}</span>}
-              <span>{q.createdAt.slice(0, 10)}</span>
+              <span>{formatDate(q.createdAt)}</span>
               <label style={{ marginRight: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
                 <input type="checkbox" checked={q.isAnswered} onChange={() => toggle(q)} />
                 נענתה בלייב
