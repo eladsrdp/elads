@@ -78,7 +78,8 @@ export function createAlertClient(webhookUrl: string): AlertClient {
   }
 }
 
-// התראה למנחה (מילוי שאלון / 4 ימים בלי פעילות) — webhook נפרד ב-Make שמעביר מייל ו/או וואטסאפ.
+// התראה למנחה (מילוי שאלון / 4 ימים בלי פעילות) — נשלחת לאותו webhook כמו ההודעות, עם kind="mentor_notification".
+// ב-Make מפצלים לפי kind (פילטר) ושולחים מייל ו/או וואטסאפ למנחה.
 // SECURITY: כולל שם נרשמת ופרטי קשר של מנחה; הולך רק ל-webhook שלנו, לא נרשם ללוגים.
 export interface MentorNotification {
   event: 'questionnaire_filled' | 'inactive_4_days'

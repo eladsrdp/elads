@@ -32,13 +32,13 @@ export function getAlertClient(): AlertClient | null {
   return alertClientInstance
 }
 
-// null אם MAKE_MENTOR_NOTIFY_WEBHOOK_URL לא מוגדר — אין התראות למנחה, שאר המערכת עובדת כרגיל.
+// התראות למנחה נשלחות לאותו webhook של שליחת ההודעות (MAKE_WEBHOOK_URL), עם kind='mentor_notification'.
+// ב-Make מסננים (filter) לפי kind: morning_trigger / session_message → וואטסאפ, mentor_notification → מייל/וואטסאפ למנחה.
+// null אם MAKE_WEBHOOK_URL לא מוגדר.
 let mentorNotifierInstance: MentorNotifier | null | undefined
 export function getMentorNotifier(): MentorNotifier | null {
   if (mentorNotifierInstance === undefined) {
-    mentorNotifierInstance = engineEnv.MAKE_MENTOR_NOTIFY_WEBHOOK_URL
-      ? createMentorNotifier(engineEnv.MAKE_MENTOR_NOTIFY_WEBHOOK_URL)
-      : null
+    mentorNotifierInstance = engineEnv.MAKE_WEBHOOK_URL ? createMentorNotifier(engineEnv.MAKE_WEBHOOK_URL) : null
   }
   return mentorNotifierInstance
 }

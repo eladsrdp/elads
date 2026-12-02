@@ -19,7 +19,7 @@ project אחד. `server/` נשאר בריפו בלי להימחק (בכוונה,
 | GET/POST | `/api/cron/send-triggers` | `Authorization: Bearer $CRON_SECRET` | טריגר בוקר — **cron-job.org, כל 15 דקות**: שולח לכל משתתפת ב-06:45 *לפי השעון המקומי שלה* (ישראל = 06:45 כמו תמיד) |
 | GET/POST | `/api/cron/drip` | `Authorization: Bearer $CRON_SECRET` | שליחה בזמן אמת — cron-job.org, כל 5 דקות (כולל הודעות יעד, ראו למטה) |
 | GET/POST | `/api/cron/health-check` | `Authorization: Bearer $CRON_SECRET` | בדיקת בריאות — **cron-job.org, כל 30 דקות**: מזהה נרשמות בלי תוכן/trigger/שליחה. כשיש תקלה: התראה ב-Make (`MAKE_ALERT_WEBHOOK_URL`, אופציונלי) + סטטוס 500 (כך ש-"Notify on failure" ב-cron-job.org מתריע גם בלי Make). הדוח בלי שם/טלפון |
-| GET/POST | `/api/cron/mentor-alerts` | `Authorization: Bearer $CRON_SECRET` | התראה למנחה על נרשמת שלא לחצה 4 ימים רצופים — **cron-job.org, פעם ביום ב-09:00 (שעון ישראל)**. שולח ל-Make (`MAKE_MENTOR_NOTIFY_WEBHOOK_URL`); בלי המשתנה — לא עושה כלום. אותו רצף מתריע פעם אחת (`mentor_notifications`). סטטוס 500 אם שליחה נכשלה |
+| GET/POST | `/api/cron/mentor-alerts` | `Authorization: Bearer $CRON_SECRET` | התראה למנחה על נרשמת שלא לחצה 4 ימים רצופים — **cron-job.org, פעם ביום ב-09:00 (שעון ישראל)**. שולח ל-Make ל-webhook הרגיל (`MAKE_WEBHOOK_URL`) עם `kind:"mentor_notification"`; בלי `MAKE_WEBHOOK_URL` — לא עושה כלום. אותו רצף מתריע פעם אחת (`mentor_notifications`). סטטוס 500 אם שליחה נכשלה |
 | POST | `/api/webhooks/questionnaire-completed` | `Authorization: Bearer $MAKE_WEBHOOK_SECRET` | Make מעביר מילוי שאלון: `{phone, questionnaireNumber, answers?, liveQuestion?}`. השבוע נקבע מטבלת `questionnaires` (מסך `/questionnaires`), ואם אין — מיום-התוכנית |
 | POST | `/api/webhooks/live-question` | `Authorization: Bearer $MAKE_WEBHOOK_SECRET` | Make מעביר שאלה ללייב מהטופס הקבוע: `{phone, question}` (עד 2000 תווים) |
 | POST | `/api/webhooks/participant-pdf` | `Authorization: Bearer $MAKE_WEBHOOK_SECRET` | Make מעלה PDF של תשובות שאלון (**multipart/form-data**): שדות `phone`, `questionnaireNumber` (מספר), `file` (PDF עד 4MB, נבדק ב-magic bytes). נשמר בבאקט פרטי `participant-files`; המנחה רואה בדף הנרשמת וקישור חתום ל-60 שניות |
@@ -36,7 +36,7 @@ project אחד. `server/` נשאר בריפו בלי להימחק (בכוונה,
 - `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` — אותו פרויקט Supabase, מפתח service role.
 - `MAKE_WEBHOOK_URL` — ה-webhook URL של Make.com (לא משתנה, זה ה-URL של Make עצמו).
 - `MAKE_ALERT_WEBHOOK_URL` — (אופציונלי) webhook נפרד ב-Make להתראות תפעוליות לאלעד. סוד.
-- `MAKE_MENTOR_NOTIFY_WEBHOOK_URL` — (אופציונלי) webhook ב-Make להתראות למנחה (מילוי שאלון / 4 ימים בלי פעילות). ה-payload: `{kind:"mentor_notification", event, participantName, weekNumber, dayNumber, mentor:{name,phone,email}|null}`; Make שולח מייל ו/או וואטסאפ. סוד.
+- התראות למנחה (מילוי שאלון / 4 ימים בלי פעילות) נשלחות **לאותו `MAKE_WEBHOOK_URL`** כמו ההודעות, עם ה-JSON `{kind:"mentor_notification", event:"questionnaire_filled"|"inactive_4_days", participantName, weekNumber, dayNumber, mentor:{name,phone,email}|null}`. ב-Make מפצלים בפילטר לפי `kind` (`morning_trigger`/`session_message` → וואטסאפ לנרשמת; `mentor_notification` → מייל/וואטסאפ למנחה).
 - `SIGNUP_WEBHOOK_SECRET`, `MAKE_WEBHOOK_SECRET`, `CRON_SECRET` — אפשר להשתמש באותם
   ערכים שהיו מוגדרים ב-Vercel project הישן (`server/`), כדי לא לצטרך לעדכן secrets
   בצד Make/cron-job.org — רק את ה-URL (host) צריך לעדכן שם, לא את הטוקנים.
