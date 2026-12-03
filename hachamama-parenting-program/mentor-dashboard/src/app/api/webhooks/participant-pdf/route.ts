@@ -77,6 +77,7 @@ export async function POST(request: Request) {
       event: 'questionnaire_filled',
       refKey: row.id, // כל קובץ שמתקבל = חיווי (גם העלאה חוזרת אחרי מחיקה)
       now: new Date(),
+      questionnaire: { number: questionnaireNumber, week: weekNumber },
     })
   } catch {
     // SECURITY: בלי לוג של פרטי נרשמת/שגיאה גולמית.

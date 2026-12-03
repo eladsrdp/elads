@@ -86,8 +86,12 @@ export function createAlertClient(webhookUrl: string): AlertClient {
 export interface MentorNotification {
   event: 'questionnaire_filled' | 'inactive_4_days'
   participantName: string
+  /** השבוע הנוכחי של הנרשמת בתוכנית (לא בהכרח שבוע השאלון). */
   weekNumber: number
   dayNumber: number
+  /** רק ב-questionnaire_filled: מספר השאלון ושבוע השאלון (יכול להיות שונה מהשבוע הנוכחי). */
+  questionnaireNumber?: number
+  questionnaireWeek?: number
   /** null = אין מנחה מוצמדת; ב-Make מנתבים לברירת מחדל. */
   mentor: { name: string; phone: string | null; email: string | null } | null
 }

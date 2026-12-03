@@ -89,7 +89,7 @@ describe('POST /api/webhooks/participant-pdf', () => {
   it('שולח חיווי למנחה כשהגיע קובץ התשובות (מילוי שאלון)', async () => {
     const res = await POST(makeRequest({ phone: '0500000001', questionnaireNumber: '2', file: pdfFile() }))
     expect(res.status).toBe(201)
-    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ event: 'questionnaire_filled' }))
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ event: 'questionnaire_filled', questionnaireNumber: 2, questionnaireWeek: 4 }))
   })
 
   it('כישלון בשליחת החיווי לא מכשיל את ההעלאה', async () => {
