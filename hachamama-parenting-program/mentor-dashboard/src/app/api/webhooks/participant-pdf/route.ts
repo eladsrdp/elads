@@ -75,7 +75,7 @@ export async function POST(request: Request) {
     await notifyMentor(db, getMentorNotifier(), {
       participant,
       event: 'questionnaire_filled',
-      refKey: String(questionnaireNumber),
+      refKey: row.id // כל קובץ שמתקבל = חיווי (גם העלאה חוזרת אחרי מחיקה),
       now: new Date(),
     })
   } catch {
