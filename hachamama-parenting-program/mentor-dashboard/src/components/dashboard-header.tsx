@@ -11,7 +11,7 @@ const NAV_ITEMS = [
   { key: 'content', href: '/content', label: 'תכנים' },
   { key: 'live', href: '/live-questions', label: 'שאלות ללייב' },
   { key: 'questionnaires', href: '/questionnaires', label: 'שאלונים' },
-  { key: 'mentors', href: '/mentors/new', label: 'מנחה חדשה' },
+  { key: 'mentors', href: '/mentors', label: 'מנחות' },
 ] as const
 
 export function DashboardHeader({ active }: { active: 'participants' | 'activity' | 'content' | 'live' | 'questionnaires' | 'mentors' }) {
