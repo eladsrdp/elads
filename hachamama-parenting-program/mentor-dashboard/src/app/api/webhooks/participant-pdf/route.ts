@@ -5,7 +5,8 @@
 import { NextResponse } from 'next/server'
 import { calculateProgramDayNumber, calculateWeekNumber, getDateStringInZone } from '@/engine/domain/scheduling'
 import { significantPhoneDigits } from '@/engine/domain/phone'
-import { getDb, getPrivateFileStorage } from '@/engine/app-context'
+import { getDb, getMentorNotifier, getPrivateFileStorage } from '@/engine/app-context'
+import { notifyMentor } from '@/engine/jobs/mentor-notify'
 import { engineEnv } from '@/engine/env'
 import { MAX_PDF_BYTES, looksLikePdf, cleanOriginalName } from '@/engine/domain/pdf'
 
@@ -68,6 +69,18 @@ export async function POST(request: Request) {
     originalName: cleanOriginalName(file.name),
     sizeBytes: bytes.length,
   })
+
+  // קבלת קובץ התשובות = מילוי שאלון → חיווי למנחה. best-effort: כישלון בשליחה לא מכשיל את ההעלאה (הקובץ כבר נשמר).
+  try {
+    await notifyMentor(db, getMentorNotifier(), {
+      participant,
+      event: 'questionnaire_filled',
+      refKey: String(questionnaireNumber),
+      now: new Date(),
+    })
+  } catch {
+    // SECURITY: בלי לוג של פרטי נרשמת/שגיאה גולמית.
+  }
 
   return NextResponse.json({ fileId: row.id, weekNumber }, { status: 201 })
 }

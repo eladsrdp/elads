@@ -382,4 +382,20 @@ describe('buildParticipantList — אזורי זמן', () => {
     expect(ny.clickedToday).toBe(true)
     expect(ny.timezone).toBe('America/New_York')
   })
+
+  it('שבוע עם קובץ PDF נחשב כשאלון שמולא גם בלי שורת תשובות', async () => {
+    const dataSource = fakeDataSource({
+      getParticipant: async () => ({
+        id: 'p1', full_name: 'דנה', phone: '+972500000001', status: 'active', timezone: 'Asia/Jerusalem',
+        day1_date: '2026-08-02', assigned_mentor_id: null,
+      }) as never,
+      getFilesForParticipant: async () => [
+        { id: 'f1', questionnaire_number: 1, week_number: 1, size_bytes: 10, uploaded_at: '2026-08-05T10:00:00Z' },
+      ],
+    })
+    const result = await buildParticipantDetail(dataSource, 'p1', new Date('2026-08-20T10:00:00Z'))
+    expect(result?.weeks[0].questionnaireFilled).toBe(true)
+    expect(result?.weeks[1].questionnaireFilled).toBe(false)
+    expect(result?.weeks[0].files).toHaveLength(1)
+  })
 })

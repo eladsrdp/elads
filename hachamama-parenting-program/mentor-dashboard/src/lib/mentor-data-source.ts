@@ -259,9 +259,14 @@ export function createSupabaseMentorDataSource(supabase: SupabaseClient): Mentor
     },
 
     async getQuestionnaireWeeks() {
-      const { data, error } = await supabase.from('questionnaire_responses').select('participant_id, week_number')
-      if (error) throw error
-      return data as WeekMarkRecord[]
+      // שאלון נחשב כמולא כשהתקבל קובץ התשובות (participant_files) או שנשמרה שורת תשובות.
+      const [responses, files] = await Promise.all([
+        supabase.from('questionnaire_responses').select('participant_id, week_number'),
+        supabase.from('participant_files').select('participant_id, week_number'),
+      ])
+      if (responses.error) throw responses.error
+      if (files.error) throw files.error
+      return [...(responses.data as WeekMarkRecord[]), ...(files.data as WeekMarkRecord[])]
     },
 
     async getFeedbackWeeks() {

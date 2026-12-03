@@ -271,7 +271,8 @@ export async function buildParticipantDetail(
       messagesSent: weekDeliveries.filter((d) => d.status === 'sent').length,
       messagesTotal: weekDeliveries.length,
       videoCount: videoSubmissions.filter((v) => videoWeek(v.submitted_at) === week).length,
-      questionnaireFilled: questionnaireRows.some((q) => q.week_number === week),
+      // קובץ PDF של השבוע (מ-Make או העלאה ידנית) נחשב גם הוא כמילוי שאלון.
+      questionnaireFilled: questionnaireRows.some((q) => q.week_number === week) || fileItems.some((f) => f.weekNumber === week),
       files: fileItems.filter((f) => f.weekNumber === week),
       feedback: feedbackItems.find((f) => f.weekNumber === week) ?? null,
     }

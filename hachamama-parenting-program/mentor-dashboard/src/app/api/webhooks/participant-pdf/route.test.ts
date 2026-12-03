@@ -1,9 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 
-vi.mock('@/engine/app-context', () => ({ getDb: vi.fn(), getPrivateFileStorage: vi.fn() }))
+vi.mock('@/engine/app-context', () => ({ getDb: vi.fn(), getPrivateFileStorage: vi.fn(), getMentorNotifier: vi.fn() }))
 vi.mock('@/engine/env', () => ({ engineEnv: { MAKE_WEBHOOK_SECRET: 'test-secret' } }))
 
-import { getDb, getPrivateFileStorage } from '@/engine/app-context'
+import { getDb, getMentorNotifier, getPrivateFileStorage } from '@/engine/app-context'
 import { POST } from './route'
 
 const PDF_BYTES = new TextEncoder().encode('%PDF-1.4\n%fake test content')
@@ -24,15 +24,21 @@ const pdfFile = () => new Blob([PDF_BYTES], { type: 'application/pdf' })
 describe('POST /api/webhooks/participant-pdf', () => {
   const upload = vi.fn(async () => {})
   const createParticipantFile = vi.fn(async () => ({ id: 'f1' }))
+  const notify = vi.fn(async () => {})
 
   beforeEach(() => {
     upload.mockClear()
     createParticipantFile.mockClear()
+    notify.mockClear()
+    vi.mocked(getMentorNotifier).mockReturnValue({ notify } as never)
     vi.mocked(getPrivateFileStorage).mockReturnValue({ upload, createSignedUrl: vi.fn() } as never)
     vi.mocked(getDb).mockResolvedValue({
       getActiveParticipants: async () => [participant],
       getQuestionnaireWeek: async () => 4,
       createParticipantFile,
+      recordMentorNotification: async () => true,
+      releaseMentorNotification: async () => {},
+      getMentorContact: async () => null,
     } as never)
   })
 
@@ -78,5 +84,17 @@ describe('POST /api/webhooks/participant-pdf', () => {
     expect(createParticipantFile).toHaveBeenCalledWith(
       expect.objectContaining({ participantId: 'p1', questionnaireNumber: 2, weekNumber: 4, storagePath: path, originalName: 'תשובות.pdf' }),
     )
+  })
+
+  it('שולח חיווי למנחה כשהגיע קובץ התשובות (מילוי שאלון)', async () => {
+    const res = await POST(makeRequest({ phone: '0500000001', questionnaireNumber: '2', file: pdfFile() }))
+    expect(res.status).toBe(201)
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ event: 'questionnaire_filled' }))
+  })
+
+  it('כישלון בשליחת החיווי לא מכשיל את ההעלאה', async () => {
+    notify.mockRejectedValueOnce(new Error('boom'))
+    const res = await POST(makeRequest({ phone: '0500000001', questionnaireNumber: '2', file: pdfFile() }))
+    expect(res.status).toBe(201)
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 
-vi.mock('@/engine/app-context', () => ({ getDb: vi.fn(), getMentorNotifier: vi.fn(() => null) }))
+vi.mock('@/engine/app-context', () => ({ getDb: vi.fn() }))
 vi.mock('@/engine/env', () => ({ engineEnv: { MAKE_WEBHOOK_SECRET: 'test-secret' } }))
 
 import { getDb } from '@/engine/app-context'

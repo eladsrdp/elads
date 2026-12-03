@@ -36,7 +36,7 @@ project אחד. `server/` נשאר בריפו בלי להימחק (בכוונה,
 - `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` — אותו פרויקט Supabase, מפתח service role.
 - `MAKE_WEBHOOK_URL` — ה-webhook URL של Make.com (לא משתנה, זה ה-URL של Make עצמו).
 - `MAKE_ALERT_WEBHOOK_URL` — (אופציונלי) webhook נפרד ב-Make להתראות תפעוליות לאלעד. סוד.
-- התראות למנחה (מילוי שאלון / 4 ימים בלי פעילות) נשלחות **לאותו `MAKE_WEBHOOK_URL`** כמו ההודעות, עם ה-JSON `{kind:"mentor_notification", event:"questionnaire_filled"|"inactive_4_days", participantName, weekNumber, dayNumber, mentor:{name,phone,email}|null}`. ב-Make מפצלים בפילטר לפי `kind` (`morning_trigger`/`session_message` → וואטסאפ לנרשמת; `mentor_notification` → מייל/וואטסאפ למנחה).
+- התראות למנחה (קבלת קובץ התשובות ב-`/api/webhooks/participant-pdf` = מילוי שאלון; / 4 ימים בלי פעילות) נשלחות **לאותו `MAKE_WEBHOOK_URL`** כמו ההודעות, עם ה-JSON `{kind:"mentor_notification", event:"questionnaire_filled"|"inactive_4_days", participantName, weekNumber, dayNumber, mentor:{name,phone,email}|null}`. ב-Make מפצלים בפילטר לפי `kind` (`morning_trigger`/`session_message` → וואטסאפ לנרשמת; `mentor_notification` → מייל/וואטסאפ למנחה).
 - `SIGNUP_WEBHOOK_SECRET`, `MAKE_WEBHOOK_SECRET`, `CRON_SECRET` — אפשר להשתמש באותם
   ערכים שהיו מוגדרים ב-Vercel project הישן (`server/`), כדי לא לצטרך לעדכן secrets
   בצד Make/cron-job.org — רק את ה-URL (host) צריך לעדכן שם, לא את הטוקנים.

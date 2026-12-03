@@ -19,7 +19,7 @@ const MAX_STREAK_WALK_DAYS = 60
 export async function notifyMentor(
   db: AppDB,
   notifier: MentorNotifier | null,
-  input: { participant: ParticipantRow; event: MentorNotificationKind; refKey: string; now: Date },
+  input: { participant: ParticipantRow; event: MentorNotificationKind; refKey: string; now: Date},
 ): Promise<boolean> {
   if (!notifier) return false
   const { participant, event, refKey, now } = input
