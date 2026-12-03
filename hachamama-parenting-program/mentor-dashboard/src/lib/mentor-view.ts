@@ -190,6 +190,19 @@ export interface FeedbackItem {
   givenAt: string
 }
 
+/** שורה בטבלת השבועות בדף הנרשמת. */
+export interface WeekRowItem {
+  weekNumber: number
+  isCurrent: boolean
+  /** הודעות שנשלחו / סה"כ הודעות בשבוע (לפי ימי התוכן). */
+  messagesSent: number
+  messagesTotal: number
+  videoCount: number
+  questionnaireFilled: boolean
+  files: ParticipantFileItem[]
+  feedback: FeedbackItem | null
+}
+
 export interface ParticipantDetailView {
   id: string
   fullName: string
@@ -207,6 +220,8 @@ export interface ParticipantDetailView {
   questionnaires: QuestionnaireResponseItem[]
   files: ParticipantFileItem[]
   feedback: FeedbackItem[]
+  /** שורה לכל שבוע מ-1 עד השבוע הנוכחי. */
+  weeks: WeekRowItem[]
 }
 
 // תשובות מגיעות מ-Make/Fillout כאובייקט חופשי — ממירים לזוגות שאלה/תשובה להצגה.
@@ -236,8 +251,34 @@ export async function buildParticipantDetail(
     dataSource.getFilesForParticipant(participantId),
   ])
   const todayDate = getDateStringInZone(now, participant.timezone)
+  const currentWeek = weekOfProgramDay(calculateProgramDayNumber(participant.day1_date, todayDate))
+  const feedbackItems: FeedbackItem[] = feedbackRows.map((f) => ({ weekNumber: f.week_number, method: f.method, notes: f.notes, givenAt: f.given_at }))
+  const fileItems: ParticipantFileItem[] = fileRows.map((f) => ({
+    id: f.id,
+    questionnaireNumber: f.questionnaire_number,
+    weekNumber: f.week_number,
+    sizeBytes: f.size_bytes,
+    uploadedAt: f.uploaded_at,
+  }))
+  const videoWeek = (iso: string) =>
+    weekOfProgramDay(calculateProgramDayNumber(participant.day1_date, getDateStringInZone(new Date(iso), participant.timezone)))
+  const weeks: WeekRowItem[] = Array.from({ length: Math.max(0, currentWeek) }, (_, i) => {
+    const week = i + 1
+    const weekDeliveries = deliveries.filter((d) => weekOfProgramDay(d.content_day_number) === week)
+    return {
+      weekNumber: week,
+      isCurrent: week === currentWeek,
+      messagesSent: weekDeliveries.filter((d) => d.status === 'sent').length,
+      messagesTotal: weekDeliveries.length,
+      videoCount: videoSubmissions.filter((v) => videoWeek(v.submitted_at) === week).length,
+      questionnaireFilled: questionnaireRows.some((q) => q.week_number === week),
+      files: fileItems.filter((f) => f.weekNumber === week),
+      feedback: feedbackItems.find((f) => f.weekNumber === week) ?? null,
+    }
+  })
 
   return {
+    weeks,
     id: participant.id,
     fullName: participant.full_name,
     phone: participant.phone,
@@ -253,14 +294,8 @@ export async function buildParticipantDetail(
       submittedAt: r.submitted_at,
       answers: answersToPairs(r.answers),
     })),
-    files: fileRows.map((f) => ({
-      id: f.id,
-      questionnaireNumber: f.questionnaire_number,
-      weekNumber: f.week_number,
-      sizeBytes: f.size_bytes,
-      uploadedAt: f.uploaded_at,
-    })),
-    feedback: feedbackRows.map((f) => ({ weekNumber: f.week_number, method: f.method, notes: f.notes, givenAt: f.given_at })),
+    files: fileItems,
+    feedback: feedbackItems,
     deliveries: [...deliveries]
       .sort((a, b) => a.scheduled_for.localeCompare(b.scheduled_for))
       .map((d) => ({

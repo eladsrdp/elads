@@ -7,8 +7,7 @@ import { DashboardHeader } from '@/components/dashboard-header'
 import { formatDateIL } from '@/lib/program-day'
 import { pageWrapperStyle, BRAND } from '@/lib/brand'
 import { ParticipantDetailContent } from './participant-detail-content'
-import { FeedbackForm, METHOD_LABELS } from './feedback-form'
-import { PdfLink } from './pdf-link'
+import { WeeksTable } from './weeks-table'
 
 export default async function ParticipantDetailPage({
   params,
@@ -26,7 +25,6 @@ export default async function ParticipantDetailPage({
   if (!detail) notFound()
   const mentorUserId = userResult.data.user?.id ?? null
   const mentorName = mentors.find((m) => m.user_id === detail.assignedMentorId)?.full_name ?? null
-  const currentQuestionnaire = detail.questionnaires.find((q) => q.weekNumber === detail.weekNumber) ?? null
 
   return (
     <>
@@ -41,32 +39,8 @@ export default async function ParticipantDetailPage({
           טלפון: {detail.phone} | סטטוס: {detail.status} | יום 1: {detail.day1Date}
         </p>
         <ParticipantDetailContent detail={detail} mentors={mentors} />
-        {detail.weekNumber > 0 && (
-          <>
-            <p style={{ color: BRAND.greenDark }}>
-              שבוע {detail.weekNumber}: שאלון {currentQuestionnaire ? '✅ מולא' : '❌ לא מולא'}
-            </p>
-            <FeedbackForm
-              participantId={detail.id}
-              currentWeek={detail.weekNumber}
-              feedbacks={detail.feedback}
-              mentorUserId={mentorUserId}
-            />
-          </>
-        )}
-        {detail.feedback.length > 0 && (
-          <>
-            <h2 style={{ marginTop: 24 }}>היסטוריית משוב</h2>
-            <ul>
-              {detail.feedback.map((f) => (
-                <li key={f.weekNumber}>
-                  שבוע {f.weekNumber} — {METHOD_LABELS[f.method]} ({formatDateIL(f.givenAt)})
-                  {f.notes ? `: ${f.notes}` : ''}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        <h2 style={{ marginTop: 24 }}>שבועות</h2>
+        <WeeksTable participantId={detail.id} weeks={detail.weeks} mentorUserId={mentorUserId} />
         {detail.questionnaires.length > 0 && (
           <>
             <h2 style={{ marginTop: 24 }}>שאלונים שמולאו</h2>
@@ -91,40 +65,6 @@ export default async function ParticipantDetailPage({
             ))}
           </>
         )}
-        {detail.files.length > 0 && (
-          <>
-            <h2 style={{ marginTop: 24 }}>קבצי PDF של שאלונים</h2>
-            <ul style={{ listStyle: 'none', padding: 0 }}>
-              {detail.files.map((f) => (
-                <li key={f.id} style={{ marginBottom: 6 }}>
-                  <PdfLink fileId={f.id} label={`📄 שאלון ${f.questionnaireNumber} (שבוע ${f.weekNumber})`} />
-                  {' — '}
-                  {formatDateIL(f.uploadedAt)}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr style={{ background: BRAND.paper }}>
-              <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '6px' }}>יום</th>
-              <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '6px' }}>שעה</th>
-              <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '6px' }}>תוכן</th>
-              <th style={{ textAlign: 'right', color: BRAND.greenDark, padding: '6px' }}>סטטוס</th>
-            </tr>
-          </thead>
-          <tbody>
-            {detail.deliveries.map((d) => (
-              <tr key={d.messageId} style={{ borderTop: `1px solid ${BRAND.border}` }}>
-                <td style={{ padding: '6px' }}>{d.contentDayNumber}</td>
-                <td style={{ padding: '6px' }}>{d.sendOffsetTime}</td>
-                <td style={{ padding: '6px' }}>{d.bodyPreview}</td>
-                <td style={{ padding: '6px' }}>{d.status === 'sent' ? '✅ נשלח' : '⏳ ממתין'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
         {detail.videoSubmissions.length > 0 && (
           <>
             <h2 style={{ marginTop: 24 }}>סרטונים שהועלו</h2>
