@@ -9,6 +9,7 @@ export const PARTICIPANT_FILES_BUCKET = 'participant-files'
 export interface PrivateFileStorage {
   upload(path: string, bytes: Uint8Array, contentType: string): Promise<void>
   createSignedUrl(path: string, expiresInSeconds: number): Promise<string>
+  remove(path: string): Promise<void>
 }
 
 export function createSupabasePrivateFileStorage(supabaseUrl: string, serviceKey: string): PrivateFileStorage {
@@ -16,6 +17,10 @@ export function createSupabasePrivateFileStorage(supabaseUrl: string, serviceKey
   return {
     async upload(path, bytes, contentType) {
       const { error } = await supabase.storage.from(PARTICIPANT_FILES_BUCKET).upload(path, bytes, { contentType, upsert: false })
+      if (error) throw error
+    },
+    async remove(path) {
+      const { error } = await supabase.storage.from(PARTICIPANT_FILES_BUCKET).remove([path])
       if (error) throw error
     },
     async createSignedUrl(path, expiresInSeconds) {
@@ -37,6 +42,7 @@ export function createFakePrivateFileStorage(): FakePrivateFileStorage {
     async upload(path, bytes, contentType) {
       uploaded.push({ path, contentType, bytes })
     },
+    async remove() {},
     async createSignedUrl(path) {
       return `https://fake-storage.test/signed/${path}`
     },

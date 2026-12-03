@@ -10,9 +10,11 @@ import type { FeedbackItem, WeekRowItem } from '@/lib/mentor-view'
 import { formatDateIL } from '@/lib/program-day'
 import { BRAND, buttonPrimaryStyle, buttonSecondaryStyle } from '@/lib/brand'
 import { PdfLink } from './pdf-link'
+import { deleteParticipantFile } from './actions'
 
 const METHOD_LABELS: Record<FeedbackMethod, string> = { phone: 'שיחת טלפון', voice: 'הודעה קולית', text: 'הודעה כתובה' }
 const MAX_NOTES_LENGTH = 4000
+const MAX_PDF_BYTES = 4 * 1024 * 1024
 
 const inputStyle = { padding: '6px 10px', border: `1px solid ${BRAND.greenMuted}`, borderRadius: 8, fontSize: 14 } as const
 const thStyle = { textAlign: 'right', color: BRAND.greenDark, padding: 8 } as const
@@ -36,6 +38,9 @@ export function WeeksTable({
   const [notes, setNotes] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const [fileBusy, setFileBusy] = useState<number | string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const [fileError, setFileError] = useState<{ week: number; text: string } | null>(null)
   const dataSource = createSupabaseMentorDataSource(createSupabaseBrowserClient())
 
   function startEdit(week: number) {
@@ -78,6 +83,50 @@ export function WeeksTable({
     }
   }
 
+  async function upload(week: number, file: File | undefined) {
+    if (!file) return
+    setFileError(null)
+    if (file.size > MAX_PDF_BYTES) {
+      setFileError({ week, text: 'הקובץ גדול מדי (עד 4MB)' })
+      return
+    }
+    setFileBusy(week)
+    try {
+      const body = new FormData()
+      body.set('week', String(week))
+      body.set('file', file)
+      const res = await fetch(`/api/participants/${participantId}/files`, { method: 'POST', body })
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string }
+        setFileError({ week, text: data.error ?? 'ההעלאה נכשלה — נסי שוב' })
+        return
+      }
+      router.refresh()
+    } catch {
+      setFileError({ week, text: 'ההעלאה נכשלה — נסי שוב' })
+    } finally {
+      setFileBusy(null)
+    }
+  }
+
+  async function removeFile(week: number, fileId: string) {
+    setFileError(null)
+    setFileBusy(fileId)
+    try {
+      const result = await deleteParticipantFile(fileId)
+      if ('error' in result) {
+        setFileError({ week, text: result.error })
+        return
+      }
+      setConfirmDelete(null)
+      router.refresh()
+    } catch {
+      setFileError({ week, text: 'המחיקה נכשלה — נסי שוב' })
+    } finally {
+      setFileBusy(null)
+    }
+  }
+
   if (weeks.length === 0) return <p style={{ color: BRAND.greenMuted }}>התוכנית עוד לא התחילה.</p>
 
   return (
@@ -107,16 +156,49 @@ export function WeeksTable({
                   {w.videoCount > 0 && <div>סרטונים: {w.videoCount}</div>}
                 </td>
                 <td style={tdStyle}>
-                  {w.files.length === 0 ? (
-                    <span style={{ color: BRAND.greenMuted }}>—</span>
-                  ) : (
-                    w.files.map((f) => (
-                      <div key={f.id} style={{ marginBottom: 4 }}>
-                        <PdfLink fileId={f.id} label={`📄 שאלון ${f.questionnaireNumber}`} />
-                        <span style={{ color: BRAND.greenMuted, fontSize: 12 }}> {formatDateIL(f.uploadedAt)}</span>
-                      </div>
-                    ))
-                  )}
+                  {w.files.length === 0 && <span style={{ color: BRAND.greenMuted }}>—</span>}
+                  {w.files.map((f) => (
+                    <div key={f.id} style={{ marginBottom: 4 }}>
+                      <PdfLink fileId={f.id} label={`📄 שאלון ${f.questionnaireNumber}`} />
+                      <span style={{ color: BRAND.greenMuted, fontSize: 12 }}> {formatDateIL(f.uploadedAt)} </span>
+                      {confirmDelete === f.id ? (
+                        <span>
+                          <button style={buttonPrimaryStyle} onClick={() => removeFile(w.weekNumber, f.id)} disabled={fileBusy !== null}>
+                            למחוק?
+                          </button>{' '}
+                          <button style={buttonSecondaryStyle} onClick={() => setConfirmDelete(null)} disabled={fileBusy !== null}>
+                            ביטול
+                          </button>
+                        </span>
+                      ) : (
+                        <button
+                          style={buttonSecondaryStyle}
+                          onClick={() => setConfirmDelete(f.id)}
+                          disabled={fileBusy !== null}
+                          aria-label="מחיקת קובץ"
+                          title="מחיקת קובץ"
+                        >
+                          🗑
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  <label style={{ ...buttonSecondaryStyle, display: 'inline-block', cursor: fileBusy === null ? 'pointer' : 'default' }}>
+                    {fileBusy === w.weekNumber ? 'מעלה…' : '＋ העלאת PDF'}
+                    <input
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      hidden
+                      disabled={fileBusy !== null}
+                      onChange={(e) => {
+                        const input = e.target
+                        void upload(w.weekNumber, input.files?.[0]).finally(() => {
+                          input.value = ''
+                        })
+                      }}
+                    />
+                  </label>
+                  {fileError?.week === w.weekNumber && <div style={{ color: BRAND.copper, fontSize: 13, marginTop: 4 }}>{fileError.text}</div>}
                 </td>
                 <td style={{ ...tdStyle, minWidth: 220 }}>
                   {isEditing ? (

@@ -155,6 +155,7 @@ export interface AppDB {
     originalName: string | null
     sizeBytes: number
   }): Promise<ParticipantFileRow>
+  deleteParticipantFile(id: string): Promise<void>
 
   // participants
   createParticipant(input: {

@@ -169,6 +169,11 @@ export function createSupabaseDb(url: string, key: string): AppDB {
       })
     },
 
+    async deleteParticipantFile(id) {
+      const { error } = await supabase.from('participant_files').delete().eq('id', id)
+      if (error) throw new Error(`[supabase] participant_files: ${error.message}`)
+    },
+
     async incrementDailyTriggerClicks(id) {
       const { error } = await supabase.rpc('increment_trigger_click', { p_trigger_id: id })
       if (error) throw new Error(`[supabase] daily_triggers: ${error.message}`)

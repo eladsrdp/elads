@@ -86,6 +86,10 @@ export function createLocalDb(): AppDB {
       return row
     },
 
+    async deleteParticipantFile(id) {
+      participantFiles.delete(id)
+    },
+
     async createLiveQuestion(input) {
       const row: LiveQuestionRow = {
         id: randomUUID(),
