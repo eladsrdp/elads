@@ -1,7 +1,7 @@
 // hachamama-parenting-program/mentor-dashboard/src/app/content/content-grid.tsx
 'use client'
 
-import { Fragment, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
 import { createSupabaseContentDataSource } from '@/lib/content-data-source'
 import { calculateWeekdayName, calculateWeekNumber } from '@/lib/program-day'
@@ -16,6 +16,7 @@ const MEDIA_TYPE_ICON: Record<string, string> = {
 }
 
 const HEADER_ROW_HEIGHT = 34
+const SELECTED_WEEK_STORAGE_KEY = 'content-selected-week'
 const DEFAULT_COL_WIDTHS = { time: 70, media: 44, actions: 108 }
 // עמודות היום עצמו (מס"ד/שבוע/יום-בשבוע/כותרת) — מחושבות ונעולות מתוך מספר היום
 // (יום 1 הוא תמיד ראשון, ראו program-day.ts), לא ניתנות לעריכה נפרדת מכוונת.
@@ -52,16 +53,35 @@ export function ContentGrid({ initialGroups, versionId }: { initialGroups: DayGr
   const [panelMessageId, setPanelMessageId] = useState<string | null>(null)
   const [colWidths, setColWidths] = useState(DEFAULT_COL_WIDTHS)
 
+  // כרטיסיות שבוע: ברירת מחדל — השבוע האחרון שיש בו הודעות (שם בדרך כלל עובדים). הבחירה האחרונה
+  // נשמרת ב-localStorage (per-viewer, לא קריטי — עטוף ב-try/catch).
   const weekNumbers = useMemo(
     () => [...new Set(groups.map((g) => calculateWeekNumber(g.dayNumber)))].sort((a, b) => a - b),
     [groups],
   )
+  const [selectedWeek, setSelectedWeek] = useState<number>(() => {
+    const weeksWithMessages = groups.filter((g) => g.messages.length > 0).map((g) => calculateWeekNumber(g.dayNumber))
+    return weeksWithMessages.length ? Math.max(...weeksWithMessages) : (weekNumbers[0] ?? 1)
+  })
   // ימים מכווצים (ברירת מחדל — הכל פתוח)
   const [collapsedDays, setCollapsedDays] = useState<Set<number>>(new Set())
 
-  function jumpToWeek(week: number) {
-    document.getElementById(`week-${week}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  useEffect(() => {
+    try {
+      const saved = Number(window.localStorage.getItem(SELECTED_WEEK_STORAGE_KEY))
+      if (saved && weekNumbers.includes(saved)) setSelectedWeek(saved)
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  function selectWeek(week: number) {
+    setSelectedWeek(week)
+    try {
+      window.localStorage.setItem(SELECTED_WEEK_STORAGE_KEY, String(week))
+    } catch {}
   }
+
+  const weekGroups = groups.filter((g) => calculateWeekNumber(g.dayNumber) === selectedWeek)
 
   function toggleDay(dayNumber: number) {
     setCollapsedDays((prev) => {
@@ -75,15 +95,23 @@ export function ContentGrid({ initialGroups, versionId }: { initialGroups: DayGr
   function expandAll() {
     setCollapsedDays((prev) => {
       const next = new Set(prev)
-      groups.forEach((g) => next.delete(g.dayNumber))
+      weekGroups.forEach((g) => next.delete(g.dayNumber))
       return next
     })
   }
 
   function collapseAll() {
-    setCollapsedDays((prev) => new Set([...prev, ...groups.map((g) => g.dayNumber)]))
+    setCollapsedDays((prev) => new Set([...prev, ...weekGroups.map((g) => g.dayNumber)]))
   }
 
+  function jumpToDay(dayNumber: number) {
+    setCollapsedDays((prev) => {
+      const next = new Set(prev)
+      next.delete(dayNumber)
+      return next
+    })
+    setTimeout(() => document.getElementById(`day-${dayNumber}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
+  }
   const dragState = useRef<{ col: ResizableColumn; startX: number; startWidth: number } | null>(null)
   const dataSource = createSupabaseContentDataSource(createSupabaseBrowserClient())
 
@@ -157,7 +185,7 @@ export function ContentGrid({ initialGroups, versionId }: { initialGroups: DayGr
     }
   }
 
-  // שבוע חדש = 7 ימים ריקים (7 ימים ריקים) אחרי השבוע האחרון הקיים.
+  // כרטיסיה חדשה = שבוע חדש (7 ימים ריקים) אחרי השבוע האחרון הקיים.
   async function handleAddWeek() {
     const nextWeek = Math.max(0, ...weekNumbers) + 1
     const firstDay = (nextWeek - 1) * DAYS_PER_WEEK + 1
@@ -171,7 +199,7 @@ export function ContentGrid({ initialGroups, versionId }: { initialGroups: DayGr
           (a, b) => a.dayNumber - b.dayNumber,
         ),
       )
-      setTimeout(() => jumpToWeek(nextWeek), 100)
+      selectWeek(nextWeek)
     } catch (err) {
       window.alert(`הוספת השבוע נכשלה: ${err instanceof Error ? err.message : String(err)}`)
     }
@@ -236,41 +264,69 @@ export function ContentGrid({ initialGroups, versionId }: { initialGroups: DayGr
 
   return (
     <div>
-      {/* טבלה אחת לכל השבועות: קפיצה לשבוע + הוספת שבוע + הרחב/כווץ הכל — דביק בראש המסך */}
+      {/* כרטיסיות שבועות (כמו חוצצים בקלסר) + בחירת יום + פתח/כווץ הכל — דביק בראש המסך */}
       <div style={{ position: 'sticky', top: 0, zIndex: 4, background: BRAND.white, paddingTop: 4 }}>
+        <div role="tablist" style={{ display: 'flex', gap: 4, overflowX: 'auto', borderBottom: `2px solid ${BRAND.greenDark}` }}>
+          {weekNumbers.map((week) => {
+            const active = week === selectedWeek
+            return (
+              <button
+                key={week}
+                role="tab"
+                aria-selected={active}
+                onClick={() => selectWeek(week)}
+                style={{
+                  padding: '8px 16px',
+                  border: `1px solid ${BRAND.border}`,
+                  borderBottom: active ? `2px solid ${BRAND.white}` : `1px solid ${BRAND.border}`,
+                  marginBottom: -2,
+                  borderRadius: '8px 8px 0 0',
+                  background: active ? BRAND.greenDark : BRAND.paper,
+                  color: active ? BRAND.white : BRAND.greenDark,
+                  fontWeight: active ? 700 : 500,
+                  fontSize: 14,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                שבוע {week}
+              </button>
+            )
+          })}
+          <button
+            onClick={handleAddWeek}
+            title="הוסף שבוע חדש (7 ימים ריקים)"
+            style={{ ...buttonSecondaryStyle, borderRadius: '8px 8px 0 0', marginBottom: -2, whiteSpace: 'nowrap' }}
+          >
+            + שבוע
+          </button>
+        </div>
         <div
           style={{
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'center',
-            gap: 8,
+            gap: 6,
             padding: '8px 0',
             background: BRAND.white,
-            borderBottom: `2px solid ${BRAND.greenDark}`,
+            borderBottom: `1px solid ${BRAND.border}`,
           }}
         >
-          <label htmlFor="jump-week" style={{ fontSize: 13, color: BRAND.greenMuted }}>
-            קפוץ לשבוע:
-          </label>
-          <select
-            id="jump-week"
-            defaultValue=""
-            onChange={(e) => {
-              if (e.target.value) jumpToWeek(Number(e.target.value))
-              e.target.value = ''
-            }}
-            style={{ padding: '4px 8px', border: `1px solid ${BRAND.greenMuted}`, borderRadius: 8, fontSize: 13 }}
-          >
-            <option value="">בחרי שבוע…</option>
-            {weekNumbers.map((week) => (
-              <option key={week} value={week}>
-                שבוע {week}
-              </option>
-            ))}
-          </select>
-          <button onClick={handleAddWeek} title="הוסף שבוע חדש (7 ימים ריקים)" style={{ ...buttonSecondaryStyle, whiteSpace: 'nowrap' }}>
-            + שבוע
-          </button>
+          <span style={{ fontSize: 13, color: BRAND.greenMuted }}>קפוץ ליום:</span>
+          {weekGroups.map((g) => (
+            <button
+              key={g.dayNumber}
+              onClick={() => jumpToDay(g.dayNumber)}
+              style={{
+                ...buttonSecondaryStyle,
+                padding: '3px 10px',
+                fontSize: 13,
+                opacity: collapsedDays.has(g.dayNumber) ? 0.6 : 1,
+              }}
+            >
+              {calculateWeekdayName(g.dayNumber)} · {g.dayNumber}
+            </button>
+          ))}
           <span style={{ marginInlineStart: 'auto', display: 'flex', gap: 6 }}>
             <button style={{ ...buttonSecondaryStyle, padding: '3px 10px', fontSize: 13 }} onClick={expandAll}>
               ▾ הרחב הכל
@@ -331,28 +387,10 @@ export function ContentGrid({ initialGroups, versionId }: { initialGroups: DayGr
         <span style={colDividerStyle(true)}>פעולות</span>
       </div>
 
-      {groups.map((group, index) => {
+      {weekGroups.map((group) => {
         const collapsed = collapsedDays.has(group.dayNumber)
-        const weekOfGroup = calculateWeekNumber(group.dayNumber)
-        const startsWeek = index === 0 || calculateWeekNumber(groups[index - 1].dayNumber) !== weekOfGroup
         return (
-        <Fragment key={group.dayNumber}>
-        {startsWeek && (
-          <div
-            id={`week-${weekOfGroup}`}
-            style={{
-              scrollMarginTop: 60,
-              background: BRAND.greenDark,
-              color: BRAND.white,
-              fontWeight: 700,
-              padding: '6px 8px',
-              marginTop: index === 0 ? 0 : 12,
-            }}
-          >
-            שבוע {weekOfGroup}
-          </div>
-        )}
-        <div id={`day-${group.dayNumber}`} style={{ scrollMarginTop: 110 }}>
+        <div key={group.dayNumber} id={`day-${group.dayNumber}`} style={{ scrollMarginTop: 110 }}>
           <div
             role="button"
             tabIndex={0}
@@ -471,7 +509,6 @@ export function ContentGrid({ initialGroups, versionId }: { initialGroups: DayGr
             </div>
           ))}
         </div>
-        </Fragment>
         )
       })}
 
