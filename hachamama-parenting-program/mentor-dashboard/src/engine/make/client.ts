@@ -1,4 +1,6 @@
 // לקוח ל-custom webhook של Make.com — הצינור היחיד שמדבר בפועל עם WhatsApp (ראו design doc).
+import { toWhatsappPhone } from '../domain/phone'
+
 export interface MakeClient {
   sendMorningTrigger(input: {
     phone: string
@@ -97,7 +99,9 @@ export interface MentorNotifier {
 export function createMentorNotifier(webhookUrl: string): MentorNotifier {
   return {
     async notify(input) {
-      await postToMake(webhookUrl, { kind: 'mentor_notification', isTemplate: false, ...input })
+      // הטלפון של המנחה נשלח בפורמט 972 בלי '+' (כמו מספרי הנרשמות).
+      const mentor = input.mentor ? { ...input.mentor, phone: input.mentor.phone ? toWhatsappPhone(input.mentor.phone) : null } : null
+      await postToMake(webhookUrl, { kind: 'mentor_notification', isTemplate: false, ...input, mentor })
     },
   }
 }
