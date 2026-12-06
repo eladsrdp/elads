@@ -272,3 +272,56 @@ describe('runDrip — goal messages', () => {
     ) // הודעת היעד נשארה pending, לא סומנה sent בטעות
   })
 })
+
+describe('runDrip — משתנה {{שאלון}}', () => {
+  async function setup(urls: Record<number, string>, body: string) {
+    const db = createLocalDb({ questionnaireUrlsByWeek: urls })
+    const participant = await db.createParticipant({
+      fullName: 'ישראל ישראלי',
+      phone: '+972501234567',
+      signupSourceRef: null,
+      signupAt: '2023-01-05T10:00:00.000Z',
+      day1Date: '2023-01-08',
+    })
+    // יום 12 = שבוע 2
+    const message = await db.createMessage({
+      contentDayNumber: 12,
+      sendOffsetTime: '09:00',
+      orderInDay: 1,
+      bodyText: body,
+      mediaUrl: null,
+      mediaType: null,
+    })
+    const trigger = await db.createDailyTrigger({
+      participantId: participant.id,
+      calendarDate: '2023-01-08',
+      contentDayNumber: 12,
+    })
+    await db.markDailyTriggerClicked(trigger.id, '2023-01-08T06:00:00.000Z')
+    await db.openOrExtendSessionWindow(participant.id, '2023-01-09T06:00:00.000Z')
+    await db.createMessageDelivery({
+      participantId: participant.id,
+      messageId: message.id,
+      dailyTriggerId: trigger.id,
+      scheduledFor: '2023-01-08T09:00:00.000Z',
+    })
+    return db
+  }
+
+  it('מחליף {{שאלון}} בלינק של שבוע ההודעה', async () => {
+    const db = await setup({ 1: 'https://f.example/w1', 2: 'https://f.example/w2' }, 'מלאו: {{שאלון}}')
+    const makeClient = createFakeMakeClient()
+    const result = await runDrip(db, makeClient, '2023-01-08T09:01:00.000Z')
+    expect(result.sent).toBe(1)
+    expect(makeClient.sessionMessagesSent[0].bodyText).toBe('מלאו: https://f.example/w2')
+  })
+
+  it('בלי לינק לשבוע — לא שולח ומדווח שגיאה', async () => {
+    const db = await setup({ 1: 'https://f.example/w1' }, 'מלאו: {{שאלון}}')
+    const makeClient = createFakeMakeClient()
+    const result = await runDrip(db, makeClient, '2023-01-08T09:01:00.000Z')
+    expect(result.sent).toBe(0)
+    expect(result.errors).toHaveLength(1)
+    expect(makeClient.sessionMessagesSent).toHaveLength(0)
+  })
+})

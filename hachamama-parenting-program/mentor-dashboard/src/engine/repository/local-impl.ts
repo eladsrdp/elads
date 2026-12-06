@@ -18,7 +18,7 @@ import type {
 // גרסת התוכן הראשונה — מקבילה ל"גרסה 1" שנוצרת במיגרציה 0011.
 export const DEFAULT_CONTENT_VERSION_ID = 'default-content-version'
 
-export function createLocalDb(): AppDB {
+export function createLocalDb(opts: { questionnaireUrlsByWeek?: Record<number, string> } = {}): AppDB {
   const participants = new Map<string, ParticipantRow>()
   const contentDays = new Map<number, ContentDayRow>()
   const messages = new Map<string, MessageRow>()
@@ -38,6 +38,10 @@ export function createLocalDb(): AppDB {
 
     async getQuestionnaireWeek(questionnaireNumber) {
       return questionnaireWeeks.get(questionnaireNumber)
+    },
+
+    async getQuestionnaireUrlForWeek(weekNumber) {
+      return opts.questionnaireUrlsByWeek?.[weekNumber]
     },
 
     async upsertQuestionnaireResponse(input) {

@@ -99,6 +99,18 @@ export function createSupabaseDb(url: string, key: string): AppDB {
       return row?.week_number
     },
 
+    async getQuestionnaireUrlForWeek(weekNumber) {
+      const { data, error } = await supabase
+        .from('questionnaires')
+        .select('url')
+        .eq('week_number', weekNumber)
+        .not('url', 'is', null)
+        .order('questionnaire_number', { ascending: true })
+        .limit(1)
+      if (error) throw new Error(`[supabase] questionnaires: ${error.message}`)
+      return (data?.[0] as { url: string } | undefined)?.url
+    },
+
     async upsertQuestionnaireResponse(input) {
       const { data, error } = await supabase
         .from('questionnaire_responses')

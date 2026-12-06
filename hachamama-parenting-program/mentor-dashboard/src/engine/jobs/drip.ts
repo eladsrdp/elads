@@ -6,7 +6,8 @@
 // עם ה-message_deliveries הרגילים — לא רק "מתישהו אחרי 14:00" בנפרד מהשאר.
 import type { AppDB, GoalMessageRow, MessageDeliveryRow } from '../repository/interface'
 import type { MakeClient } from '../make/client'
-import { getCandidateLocalDates } from '../domain/scheduling'
+import { calculateWeekNumber, getCandidateLocalDates } from '../domain/scheduling'
+import { QUESTIONNAIRE_PLACEHOLDER, resolveQuestionnairePlaceholder } from '../domain/questionnaire-placeholder'
 import { syncDeliveriesForTrigger } from './delivery-sync'
 
 export interface DripResult {
@@ -84,9 +85,18 @@ export async function runDrip(db: AppDB, makeClient: MakeClient, now: string): P
       if (task.kind === 'delivery') {
         const message = await db.getMessage(task.delivery.message_id)
         if (!message) continue
+        let bodyText = message.body_text
+        if (bodyText.includes(QUESTIONNAIRE_PLACEHOLDER)) {
+          // המשתנה מוחלף בלינק השאלון של שבוע ההודעה. בלי לינק — לא שולחים (נשאר pending,
+          // השגיאה נרשמת) כדי שלא יצא ללקוחה טקסט עם {{שאלון}} גלוי.
+          const week = calculateWeekNumber(message.content_day_number)
+          const url = await db.getQuestionnaireUrlForWeek(week)
+          if (!url) throw new Error(`אין URL לשאלון של שבוע ${week} (הודעה ${message.id})`)
+          bodyText = resolveQuestionnairePlaceholder(bodyText, url)
+        }
         await makeClient.sendSessionMessage({
           phone: participant.phone,
-          bodyText: message.body_text,
+          bodyText,
           mediaUrl: message.media_url,
           mediaType: message.media_type,
         })

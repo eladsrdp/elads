@@ -128,6 +128,8 @@ export interface AppDB {
   // questionnaires (מיגרציה 0012) — מיפוי שאלון→שבוע, מילוי שאלון פר-נרשמת, שאלות ללייב.
   /** השבוע שמוגדר לשאלון בטבלת questionnaires, או undefined אם השאלון לא רשום. */
   getQuestionnaireWeek(questionnaireNumber: number): Promise<number | undefined>
+  /** ה-URL של השאלון שמוגדר לשבוע (משמש להחלפת {{שאלון}} בהודעות), או undefined אם אין. */
+  getQuestionnaireUrlForWeek(weekNumber: number): Promise<string | undefined>
   /** אידמפוטנטי לפי (participant, questionnaire) — מילוי חוזר מעדכן את התשובות. */
   upsertQuestionnaireResponse(input: {
     participantId: string
