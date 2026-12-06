@@ -31,13 +31,20 @@ export async function syncDeliveriesForTrigger(db: AppDB, trigger: DailyTriggerR
     if (existingMessageIds.has(message.id)) continue
     const scheduledFor = combineDateAndTimeInZone(trigger.calendar_date, message.send_offset_time, zone).toISOString()
     if (isSkippedForLateClick(message.send_offset_time, scheduledFor, trigger.clicked_at)) continue
-    await db.createMessageDelivery({
-      participantId: trigger.participant_id,
-      messageId: message.id,
-      dailyTriggerId: trigger.id,
-      scheduledFor,
-    })
-    created++
+    try {
+      await db.createMessageDelivery({
+        participantId: trigger.participant_id,
+        messageId: message.id,
+        dailyTriggerId: trigger.id,
+        scheduledFor,
+      })
+      created++
+    } catch (err) {
+      // drip ולחיצת כפתור רצים במקביל ושניהם מסנכרנים את אותו trigger: מי שמאחר נתקל ב-unique
+      // (participant_id, message_id). זה לא שגיאה — ה-delivery כבר קיים — ואסור שזה יהפוך ל-500
+      // ללחיצת הכפתור (Make נכשל והנרשמת לא מקבלת הודעות).
+      if (!(err instanceof Error && /duplicate key|23505/i.test(err.message))) throw err
+    }
   }
   return created
 }

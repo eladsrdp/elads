@@ -245,3 +245,22 @@ describe('syncDeliveriesForTrigger — גרסאות תוכן', () => {
     expect(await bodiesFor(db, participant.id)).toEqual(['גרסה 2'])
   })
 })
+
+describe('syncDeliveriesForTrigger — מירוץ בין drip ללחיצת כפתור', () => {
+  it('מתעלם משגיאת duplicate key של delivery שנוצר במקביל', async () => {
+    const db = createLocalDb()
+    const participant = await db.createParticipant({
+      fullName: 'ישראל ישראלי', phone: '+972501234567', signupSourceRef: null,
+      signupAt: '2023-01-05T10:00:00.000Z', day1Date: '2023-01-08',
+    })
+    await db.createMessage({ contentDayNumber: 1, sendOffsetTime: '09:00', orderInDay: 1, bodyText: 'x', mediaUrl: null, mediaType: null })
+    const trigger = await db.createDailyTrigger({ participantId: participant.id, calendarDate: '2023-01-08', contentDayNumber: 1 })
+    const racing = {
+      ...db,
+      createMessageDelivery: async () => {
+        throw new Error('[supabase] message_deliveries: duplicate key value violates unique constraint "message_deliveries_participant_id_message_id_key"')
+      },
+    }
+    await expect(syncDeliveriesForTrigger(racing, trigger)).resolves.toBe(0)
+  })
+})
