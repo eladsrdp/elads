@@ -24,6 +24,7 @@ export default async function DashboardPage() {
       href: '/activity',
       color: s.inactive > 0 ? '#B3261E' : BRAND.greenDark,
     },
+    { label: 'הצטרפו בחודש האחרון', value: s.joinedLastMonth, href: '/participants', color: BRAND.greenDark },
     { label: 'שאלות פתוחות ללייב', value: s.openLiveQuestions, href: '/live-questions', color: BRAND.copper },
   ]
 

@@ -14,6 +14,8 @@ export interface ParticipantListItem {
   fullName: string
   phone: string
   status: string
+  /** יום 1 של המנויה (YYYY-MM-DD) — משמש גם כתאריך ההצטרפות. */
+  day1Date?: string
   timezone: string
   contentVersionId: string
   programDay: number
@@ -121,6 +123,7 @@ export async function buildParticipantList(
       fullName: p.full_name,
       phone: p.phone,
       status: p.status,
+      day1Date: p.day1_date,
       timezone: p.timezone,
       contentVersionId: p.content_version_id,
       programDay,
@@ -209,7 +212,7 @@ export interface ParticipantDetailView {
   phone: string
   status: string
   timezone: string
-  day1Date: string
+  day1Date?: string
   assignedMentorId: string | null
   deliveries: DeliveryHistoryItem[]
   videoSubmissions: VideoSubmissionItem[]
@@ -325,19 +328,24 @@ export interface DashboardSummary {
   completed: number
   /** פעילות שלא לחצו 4 ימים ומעלה (אותו סף של תג "לא פעילה" והתראת המנחה). */
   inactive: number
+  /** יום 1 שלהן ב-30 הימים האחרונים (או בעתיד) — הצטרפו בחודש האחרון. */
+  joinedLastMonth: number
   openLiveQuestions: number
 }
 
 /** מספרים לדשבורד הכללי. "לא פעילה" נספרת רק בין מנויות פעילות (לא בין שסיימו). */
 export function buildDashboardSummary(
-  participants: Pick<ParticipantListItem, 'status' | 'inactive'>[],
+  participants: Pick<ParticipantListItem, 'status' | 'inactive' | 'day1Date'>[],
   liveQuestions: { isAnswered: boolean }[],
+  now: Date = new Date(),
 ): DashboardSummary {
   const active = participants.filter((p) => p.status === 'active')
+  const cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
   return {
     active: active.length,
     completed: participants.filter((p) => p.status === 'completed').length,
     inactive: active.filter((p) => p.inactive).length,
+    joinedLastMonth: participants.filter((p) => p.day1Date !== undefined && p.day1Date >= cutoff).length,
     openLiveQuestions: liveQuestions.filter((q) => !q.isAnswered).length,
   }
 }

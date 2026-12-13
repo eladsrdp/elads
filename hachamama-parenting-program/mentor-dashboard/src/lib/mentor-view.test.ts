@@ -74,6 +74,7 @@ describe('buildParticipantList', () => {
         assignedMentorId: null,
         timezone: 'Asia/Jerusalem',
         contentVersionId: 'v1',
+        day1Date: '2026-08-02',
         assignedMentorName: null,
         weekNumber: 3,
         questionnaireDone: false,
@@ -98,6 +99,7 @@ describe('buildParticipantList', () => {
         assignedMentorId: null,
         timezone: 'Asia/Jerusalem',
         contentVersionId: 'v1',
+        day1Date: '2026-08-02',
         assignedMentorName: null,
         weekNumber: 3,
         questionnaireDone: false,
@@ -404,13 +406,14 @@ describe('buildDashboardSummary', () => {
   it('counts active, completed, inactive (active only) and open live questions', () => {
     const s = buildDashboardSummary(
       [
-        { status: 'active', inactive: false },
-        { status: 'active', inactive: true },
-        { status: 'completed', inactive: true },
-        { status: 'paused', inactive: false },
+        { status: 'active', inactive: false, day1Date: '2026-12-01' },
+        { status: 'active', inactive: true, day1Date: '2026-10-01' },
+        { status: 'completed', inactive: true, day1Date: '2026-01-01' },
+        { status: 'paused', inactive: false, day1Date: '2026-12-20' },
       ],
       [{ isAnswered: false }, { isAnswered: true }, { isAnswered: false }],
+      new Date('2026-12-13T10:00:00Z'),
     )
-    expect(s).toEqual({ active: 2, completed: 1, inactive: 1, openLiveQuestions: 2 })
+    expect(s).toEqual({ active: 2, completed: 1, inactive: 1, joinedLastMonth: 2, openLiveQuestions: 2 })
   })
 })
