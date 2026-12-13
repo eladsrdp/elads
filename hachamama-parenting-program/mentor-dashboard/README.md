@@ -148,3 +148,42 @@ insert into mentors (user_id, full_name) values ('<uuid מהשלב הקודם>',
 - `scheduled_for` של כל הודעה והודעת-יעד (14:00) מחושבים לפי אזור-הזמן שלה — `drip` לא השתנה, הוא משווה instants.
 - משתתפת חדשה בחו"ל: בחרו אזור בטופס "נרשם חדש", או שלחו `timezone` ב-`POST /api/webhooks/signup`.
 - `vercel.json` עדיין מריץ `generate-daily` פעם ביום (לא מזיק — אידמפוטנטי); אפשר להסירו אחרי שה-job השעתי ב-cron-job.org פעיל.
+
+---
+
+## Cloudflare (ניסוי / חלופה ל-Vercel + cron-job.org)
+
+האפליקציה נבנית ל-Cloudflare Workers דרך `@opennextjs/cloudflare`. `worker.ts` הוא נקודת הכניסה: האפליקציה + `scheduled()` שמריץ את ה-crons בתוך ה-Worker (במקום cron-job.org).
+
+**בטיחות:** `wrangler.jsonc` בכוונה בלי `triggers.crons` ובלי `MAKE_WEBHOOK_URL`. אותו Supabase ואותו Make כמו הפרודקשן ב-Vercel — הפעלת crons ב-Cloudflare *ובו-זמנית* ב-cron-job.org תשלח הודעות כפולות לנרשמות.
+
+### פריסה ראשונה (בטרמינל, פעם אחת)
+```powershell
+cd hachamama-parenting-program/mentor-dashboard
+npx wrangler login
+# ערכי ה-NEXT_PUBLIC מוטמעים ב-build. לשים ב-.env.local (לא נכנס ל-git):
+#   NEXT_PUBLIC_SUPABASE_URL=...   NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+npm run cf:build
+# סודות (כל אחד מבקש את הערך בהקלדה; לא נשמרים בקבצים):
+npx wrangler secret put SUPABASE_URL
+npx wrangler secret put SUPABASE_SERVICE_KEY
+npx wrangler secret put SIGNUP_WEBHOOK_SECRET
+npx wrangler secret put MAKE_WEBHOOK_SECRET
+npx wrangler secret put CRON_SECRET
+npx wrangler secret put PROGRAM_LENGTH_DAYS      # 448
+npm run cf:deploy
+```
+בלי `MAKE_WEBHOOK_URL` — ה-Worker לא שולח כלום ל-Make (בטוח לניסוי).
+אחרי הפריסה: ב-Supabase → Auth → URL Configuration להוסיף את כתובת ה-Worker ל-Redirect URLs.
+
+### Cutover (רק אחרי אישור): מעבר מ-Vercel + cron-job.org
+1. לכבות את כל ה-jobs ב-cron-job.org (ואת ה-cron ב-`vercel.json`).
+2. `npx wrangler secret put MAKE_WEBHOOK_URL` (ו-`MAKE_ALERT_WEBHOOK_URL` אם בשימוש).
+3. להוסיף ל-`wrangler.jsonc`: `"triggers": { "crons": ["*/5 * * * *", "*/15 * * * *", "0 * * * *", "30 6 * * *"] }` ולהריץ `npm run cf:deploy`. (מיפוי cron→route ב-`worker.ts`; הביטויים חייבים להיות זהים.)
+4. לעדכן ב-Make את כתובות ה-webhooks (`questionnaire-completed`, `live-question`, `participant-pdf`, ...) לכתובת החדשה.
+5. מומלץ Workers Paid ($5/חודש): ה-crons מבצעים הרבה קריאות Supabase והמגבלות ב-Free נמוכות.
+
+### העברה לחשבון הלקוחה
+אותה פריסה בחשבון שלה: `wrangler login` עם חשבונה (או `CLOUDFLARE_ACCOUNT_ID` + API token ייעודי), ליצור את הסודות מחדש, `cf:deploy`, דומיין מותאם, ואז cutover כמו למעלה.
+
+בדיקה מקומית: `npm run cf:preview` (דורש `.dev.vars`, ראו `.dev.vars.example`); cron ידנית: `npx wrangler dev --test-scheduled` ואז `curl "http://localhost:8787/__scheduled?cron=*/5+*+*+*+*"`.

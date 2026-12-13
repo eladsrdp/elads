@@ -6,3 +6,8 @@ node_modules
 *.tsbuildinfo
 .vercel
 .env*
+
+# Cloudflare
+.open-next
+.wrangler
+.dev.vars

@@ -1,0 +1,17 @@
+{
+  // ניסוי: פריסת האפליקציה ל-Cloudflare Workers. ראו README → "Cloudflare".
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hachamama-dashboard",
+  "main": "worker.ts",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true }
+  // SECURITY: בכוונה אין כאן "triggers.crons" ואין vars עם ערכים.
+  // ה-crons מופעלים רק ב-cutover (אחרי אישור), ע"י הוספת הבלוק הבא:
+  //   "triggers": { "crons": ["*/5 * * * *", "*/15 * * * *", "0 * * * *", "30 6 * * *"] }
+  // סודות (CRON_SECRET, SUPABASE_SERVICE_KEY ...) נקבעים עם `wrangler secret put`, לא כאן.
+}

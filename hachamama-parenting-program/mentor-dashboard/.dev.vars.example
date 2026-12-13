@@ -1,0 +1,10 @@
+# לפיתוח/preview מקומי של ה-Worker (`npm run cf:preview`). להעתיק ל-.dev.vars ולמלא. הקובץ .dev.vars לא נכנס ל-git.
+SUPABASE_URL=
+SUPABASE_SERVICE_KEY=
+MAKE_WEBHOOK_URL=
+MAKE_ALERT_WEBHOOK_URL=
+SIGNUP_WEBHOOK_SECRET=
+MAKE_WEBHOOK_SECRET=
+CRON_SECRET=
+PROGRAM_LENGTH_DAYS=448
+NEXTJS_ENV=development
