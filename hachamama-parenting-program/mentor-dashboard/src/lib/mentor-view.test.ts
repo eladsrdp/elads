@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MentorDataSource } from './mentor-data-source'
-import { buildParticipantDetail, buildParticipantList, canDeleteParticipant, sortParticipantsByAttention } from './mentor-view'
+import { buildDashboardSummary, buildParticipantDetail, buildParticipantList, canDeleteParticipant, sortParticipantsByAttention } from './mentor-view'
 
 function fakeDataSource(overrides: Partial<MentorDataSource> = {}): MentorDataSource {
   return {
@@ -397,5 +397,20 @@ describe('buildParticipantList — אזורי זמן', () => {
     expect(result?.weeks[0].questionnaireFilled).toBe(true)
     expect(result?.weeks[1].questionnaireFilled).toBe(false)
     expect(result?.weeks[0].files).toHaveLength(1)
+  })
+})
+
+describe('buildDashboardSummary', () => {
+  it('counts active, completed, inactive (active only) and open live questions', () => {
+    const s = buildDashboardSummary(
+      [
+        { status: 'active', inactive: false },
+        { status: 'active', inactive: true },
+        { status: 'completed', inactive: true },
+        { status: 'paused', inactive: false },
+      ],
+      [{ isAnswered: false }, { isAnswered: true }, { isAnswered: false }],
+    )
+    expect(s).toEqual({ active: 2, completed: 1, inactive: 1, openLiveQuestions: 2 })
   })
 })

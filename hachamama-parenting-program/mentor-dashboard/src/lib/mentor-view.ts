@@ -319,3 +319,25 @@ export async function buildParticipantDetail(
 export function canDeleteParticipant(counts: { triggers: number; deliveries: number; videoSubmissions: number }): boolean {
   return counts.triggers === 0 && counts.deliveries === 0 && counts.videoSubmissions === 0
 }
+
+export interface DashboardSummary {
+  active: number
+  completed: number
+  /** פעילות שלא לחצו 4 ימים ומעלה (אותו סף של תג "לא פעילה" והתראת המנחה). */
+  inactive: number
+  openLiveQuestions: number
+}
+
+/** מספרים לדשבורד הכללי. "לא פעילה" נספרת רק בין מנויות פעילות (לא בין שסיימו). */
+export function buildDashboardSummary(
+  participants: Pick<ParticipantListItem, 'status' | 'inactive'>[],
+  liveQuestions: { isAnswered: boolean }[],
+): DashboardSummary {
+  const active = participants.filter((p) => p.status === 'active')
+  return {
+    active: active.length,
+    completed: participants.filter((p) => p.status === 'completed').length,
+    inactive: active.filter((p) => p.inactive).length,
+    openLiveQuestions: liveQuestions.filter((q) => !q.isAnswered).length,
+  }
+}

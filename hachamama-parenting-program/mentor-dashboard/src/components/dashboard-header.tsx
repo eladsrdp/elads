@@ -6,6 +6,7 @@ import { signOut } from '@/app/login/actions'
 import { BRAND, LOGO_URL, FONT_FAMILY } from '@/lib/brand'
 
 const NAV_ITEMS = [
+  { key: 'dashboard', href: '/dashboard', label: 'דשבורד', icon: '🏠' },
   { key: 'participants', href: '/participants', label: 'נרשמים', icon: '👥' },
   { key: 'activity', href: '/activity', label: 'פעילות', icon: '📊' },
   { key: 'content', href: '/content', label: 'תכנים', icon: '📚' },
@@ -36,7 +37,7 @@ body:has(.hm-sidebar) { padding-inline-start: ${SIDEBAR_WIDTH}px; }
 }
 `
 
-export function DashboardHeader({ active }: { active: 'participants' | 'activity' | 'content' | 'live' | 'questionnaires' | 'mentors' }) {
+export function DashboardHeader({ active }: { active: 'dashboard' | 'participants' | 'activity' | 'content' | 'live' | 'questionnaires' | 'mentors' }) {
   return (
     <>
       <style>{CSS}</style>
