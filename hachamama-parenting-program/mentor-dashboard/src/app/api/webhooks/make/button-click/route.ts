@@ -1,6 +1,7 @@
 // Make.com מעביר לחיצת כפתור בוקר לכאן. ראו design doc "עקרון מרכזי" — לחיצה
 // משחררת רק את היום הספציפי הזה, לא כל pending שהצטבר.
 import { NextResponse } from 'next/server'
+import { withActivityLog } from '@/engine/logging/activity-log'
 import { z } from 'zod'
 import { getDb } from '@/engine/app-context'
 import { engineEnv } from '@/engine/env'
@@ -18,7 +19,7 @@ function phoneDigitsOnly(phone: string): string {
   return phone.replace(/\D/g, '')
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const auth = request.headers.get('authorization')
   if (auth !== `Bearer ${engineEnv.MAKE_WEBHOOK_SECRET}`) {
     return NextResponse.json({ error: 'לא מורשה' }, { status: 401 })
@@ -70,3 +71,5 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ messages })
 }
+
+export const POST = withActivityLog('webhook:button-click', 'inbound', handlePOST)

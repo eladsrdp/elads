@@ -1,6 +1,7 @@
 // Webhook הרשמה — מוזרם מהמערכת החיצונית שמנהלת את ההרשמה לקורס.
 // SECURITY: חשוף לאינטרנט, מוגן בסוד משותף ב-Authorization header, לא רק CORS/רשת.
 import { NextResponse } from 'next/server'
+import { withActivityLog } from '@/engine/logging/activity-log'
 import { z } from 'zod'
 import { calculateDay1Date, isValidTimezone } from '@/engine/domain/scheduling'
 import { getDb } from '@/engine/app-context'
@@ -14,7 +15,7 @@ const SignupSchema = z.object({
   timezone: z.string().max(64).refine(isValidTimezone, 'אזור זמן לא תקין').optional(),
 })
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const auth = request.headers.get('authorization')
   if (auth !== `Bearer ${engineEnv.SIGNUP_WEBHOOK_SECRET}`) {
     return NextResponse.json({ error: 'לא מורשה' }, { status: 401 })
@@ -47,3 +48,5 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ participantId: participant.id, day1Date: participant.day1_date }, { status: 201 })
 }
+
+export const POST = withActivityLog('webhook:signup', 'inbound', handlePOST)

@@ -3,6 +3,7 @@
 // no extra config needed there). POST stays supported for external services
 // (cron-job.org) and manual curl testing.
 import { NextResponse } from 'next/server'
+import { withActivityLog } from '@/engine/logging/activity-log'
 import { sendMorningTriggers } from '@/engine/jobs/send-triggers'
 import { getDb, getMakeClient } from '@/engine/app-context'
 import { engineEnv } from '@/engine/env'
@@ -17,5 +18,5 @@ async function handle(request: Request) {
   return NextResponse.json(result)
 }
 
-export const GET = handle
-export const POST = handle
+export const GET = withActivityLog('cron:send-triggers', 'cron', handle)
+export const POST = withActivityLog('cron:send-triggers', 'cron', handle)

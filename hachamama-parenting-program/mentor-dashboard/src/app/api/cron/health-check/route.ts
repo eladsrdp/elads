@@ -2,6 +2,7 @@
 // כשנמצאות תקלות: שולח התראה דרך Make (אם MAKE_ALERT_WEBHOOK_URL מוגדר) *וגם* מחזיר 500,
 // כך ש-"Notify on failure" ב-cron-job.org הוא ערוץ התראה נוסף גם בלי Make.
 import { NextResponse } from 'next/server'
+import { withActivityLog } from '@/engine/logging/activity-log'
 import { runHealthCheck } from '@/engine/jobs/health-check'
 import { getAlertClient, getDb } from '@/engine/app-context'
 import { engineEnv } from '@/engine/env'
@@ -31,5 +32,5 @@ async function handle(request: Request) {
   return NextResponse.json({ ...result, alerted }, { status: 500 })
 }
 
-export const GET = handle
-export const POST = handle
+export const GET = withActivityLog('cron:health-check', 'cron', handle)
+export const POST = withActivityLog('cron:health-check', 'cron', handle)

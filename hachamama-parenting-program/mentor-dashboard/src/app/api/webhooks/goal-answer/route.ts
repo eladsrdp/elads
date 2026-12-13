@@ -6,6 +6,7 @@
 // SECURITY: חשוף לאינטרנט, מוגן בסוד משותף (אותו MAKE_WEBHOOK_SECRET כמו button-click —
 // אותו צרכן, Make.com, כבר מחזיק אותו).
 import { NextResponse } from 'next/server'
+import { withActivityLog } from '@/engine/logging/activity-log'
 import { z } from 'zod'
 import { calculateGoalMessageSendDate, combineDateAndTimeInZone } from '@/engine/domain/scheduling'
 import { getDb } from '@/engine/app-context'
@@ -26,7 +27,7 @@ function significantPhoneDigits(phone: string): string {
   return phone.replace(/\D/g, '').slice(-9)
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const auth = request.headers.get('authorization')
   if (auth !== `Bearer ${engineEnv.MAKE_WEBHOOK_SECRET}`) {
     return NextResponse.json({ error: 'לא מורשה' }, { status: 401 })
@@ -59,3 +60,5 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ goalMessageId: goalMessage.id, scheduledFor }, { status: 201 })
 }
+
+export const POST = withActivityLog('webhook:goal-answer', 'inbound', handlePOST)

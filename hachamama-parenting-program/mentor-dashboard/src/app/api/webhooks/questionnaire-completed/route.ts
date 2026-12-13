@@ -5,6 +5,7 @@
 // SECURITY: חשוף לאינטרנט, מוגן ב-MAKE_WEBHOOK_SECRET. answers עלול להכיל מידע אישי — נשמר
 // רק ב-DB (RLS למנחות), לא נרשם ללוגים ולא מוחזר בתשובה.
 import { NextResponse } from 'next/server'
+import { withActivityLog } from '@/engine/logging/activity-log'
 import { z } from 'zod'
 import { calculateProgramDayNumber, calculateWeekNumber, getDateStringInZone } from '@/engine/domain/scheduling'
 import { getDb } from '@/engine/app-context'
@@ -24,7 +25,7 @@ function significantPhoneDigits(phone: string): string {
   return phone.replace(/\D/g, '').slice(-9)
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const auth = request.headers.get('authorization')
   if (auth !== `Bearer ${engineEnv.MAKE_WEBHOOK_SECRET}`) {
     return NextResponse.json({ error: 'לא מורשה' }, { status: 401 })
@@ -71,3 +72,5 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ weekNumber }, { status: 201 })
 }
+
+export const POST = withActivityLog('webhook:questionnaire-completed', 'inbound', handlePOST)

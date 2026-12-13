@@ -1,5 +1,6 @@
 // לקוח ל-custom webhook של Make.com — הצינור היחיד שמדבר בפועל עם WhatsApp (ראו design doc).
 import { toWhatsappPhone } from '../domain/phone'
+import { logActivity } from '../logging/activity-log'
 
 export interface MakeClient {
   sendMorningTrigger(input: {
@@ -55,14 +56,33 @@ async function postToMake(url: string, payload: unknown): Promise<void> {
   if (!url) {
     throw new Error('MAKE_WEBHOOK_URL לא מוגדר — לא ניתן לשלוח הודעות ל-WhatsApp')
   }
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(MAKE_REQUEST_TIMEOUT_MS),
-  })
-  if (!res.ok) {
-    throw new Error(`Make webhook החזיר סטטוס ${res.status}`)
+  // SECURITY: ללוג נרשם רק ה-kind (לא ה-payload, לא ה-URL — ה-URL של Make הוא סוד).
+  const kind = (payload as { kind?: string }).kind ?? 'unknown'
+  const started = Date.now()
+  let statusCode: number | undefined
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(MAKE_REQUEST_TIMEOUT_MS),
+    })
+    statusCode = res.status
+    if (!res.ok) {
+      throw new Error(`Make webhook החזיר סטטוס ${res.status}`)
+    }
+    await logActivity({ direction: 'outbound', source: `make:${kind}`, method: 'POST', statusCode, ok: true, durationMs: Date.now() - started })
+  } catch (e) {
+    await logActivity({
+      direction: 'outbound',
+      source: `make:${kind}`,
+      method: 'POST',
+      statusCode,
+      ok: false,
+      durationMs: Date.now() - started,
+      error: e instanceof Error ? e.message : 'unknown error',
+    })
+    throw e
   }
 }
 

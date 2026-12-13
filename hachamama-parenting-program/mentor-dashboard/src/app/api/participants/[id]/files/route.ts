@@ -2,6 +2,7 @@
 // SECURITY: האימות הוא session של המנחה; הבדיקה שהיא מנחה נעשית ע"י RLS — אם השורה של הנרשמת
 // לא נקראת עם ה-session, אין הרשאה. הקובץ נשמר בבאקט פרטי בנתיב אקראי, אחרי בדיקת magic bytes וגודל.
 import { NextResponse } from 'next/server'
+import { withActivityLog } from '@/engine/logging/activity-log'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 import { getDb, getPrivateFileStorage } from '@/engine/app-context'
 import { MAX_PDF_BYTES, looksLikePdf, cleanOriginalName } from '@/engine/domain/pdf'
@@ -9,7 +10,7 @@ import { MAX_PDF_BYTES, looksLikePdf, cleanOriginalName } from '@/engine/domain/
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const MAX_WEEK = 60
 
-export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handlePOST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   if (!UUID_RE.test(id)) return NextResponse.json({ error: 'נרשמת לא תקינה' }, { status: 400 })
 
@@ -54,3 +55,5 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'השמירה נכשלה' }, { status: 500 })
   }
 }
+
+export const POST = withActivityLog('dashboard:upload-file', 'inbound', handlePOST)

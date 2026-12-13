@@ -2,6 +2,7 @@
 // השאלות נאספות בטבלת live_questions ומוצגות למנחות במסך /live-questions.
 // SECURITY: חשוף לאינטרנט, מוגן בסוד משותף (MAKE_WEBHOOK_SECRET, אותו צרכן כמו שאר ה-webhooks).
 import { NextResponse } from 'next/server'
+import { withActivityLog } from '@/engine/logging/activity-log'
 import { z } from 'zod'
 import { getDb } from '@/engine/app-context'
 import { engineEnv } from '@/engine/env'
@@ -16,7 +17,7 @@ function significantPhoneDigits(phone: string): string {
   return phone.replace(/\D/g, '').slice(-9)
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const auth = request.headers.get('authorization')
   if (auth !== `Bearer ${engineEnv.MAKE_WEBHOOK_SECRET}`) {
     return NextResponse.json({ error: 'לא מורשה' }, { status: 401 })
@@ -48,3 +49,5 @@ export async function POST(request: Request) {
   })
   return NextResponse.json({ liveQuestionId: row.id }, { status: 201 })
 }
+
+export const POST = withActivityLog('webhook:live-question', 'inbound', handlePOST)

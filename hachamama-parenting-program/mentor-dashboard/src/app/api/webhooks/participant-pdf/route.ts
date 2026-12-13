@@ -3,6 +3,7 @@
 // SECURITY: חשוף לאינטרנט, מוגן ב-MAKE_WEBHOOK_SECRET. הקובץ מכיל מידע אישי — נשמר בבאקט פרטי
 // (אין URL ציבורי), לא נרשם ללוגים. ולידציה: גודל מרבי, magic bytes של PDF, שם אקראי בצד שרת.
 import { NextResponse } from 'next/server'
+import { withActivityLog } from '@/engine/logging/activity-log'
 import { calculateProgramDayNumber, calculateWeekNumber, getDateStringInZone } from '@/engine/domain/scheduling'
 import { significantPhoneDigits } from '@/engine/domain/phone'
 import { getDb, getMentorNotifier, getPrivateFileStorage } from '@/engine/app-context'
@@ -10,7 +11,7 @@ import { notifyMentor } from '@/engine/jobs/mentor-notify'
 import { engineEnv } from '@/engine/env'
 import { MAX_PDF_BYTES, looksLikePdf, cleanOriginalName } from '@/engine/domain/pdf'
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const auth = request.headers.get('authorization')
   if (auth !== `Bearer ${engineEnv.MAKE_WEBHOOK_SECRET}`) {
     return NextResponse.json({ error: 'לא מורשה' }, { status: 401 })
@@ -85,3 +86,5 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ fileId: row.id, weekNumber }, { status: 201 })
 }
+
+export const POST = withActivityLog('webhook:participant-pdf', 'inbound', handlePOST)

@@ -4,12 +4,13 @@
 // כבר משתמש בו ל-webhook לחיצת הכפתור) — לא רק CORS/רשת. מחזיר PII (שם מלא + טלפון) —
 // לעולם לא בלי הבדיקה הזו.
 import { NextResponse } from 'next/server'
+import { withActivityLog } from '@/engine/logging/activity-log'
 import { getDb } from '@/engine/app-context'
 import { engineEnv } from '@/engine/env'
 import { getCandidateLocalDates } from '@/engine/domain/scheduling'
 import { buildParticipantsExport } from '@/engine/domain/participants-export'
 
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   const auth = request.headers.get('authorization')
   if (auth !== `Bearer ${engineEnv.MAKE_WEBHOOK_SECRET}`) {
     return NextResponse.json({ error: 'לא מורשה' }, { status: 401 })
@@ -25,3 +26,5 @@ export async function GET(request: Request) {
 
   return NextResponse.json({ participants: buildParticipantsExport(participants, nearbyTriggers, now) })
 }
+
+export const GET = withActivityLog('webhook:participants', 'inbound', handleGET)

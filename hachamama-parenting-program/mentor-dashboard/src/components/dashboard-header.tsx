@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { key: 'live', href: '/live-questions', label: 'שאלות ללייב', icon: '🎤' },
   { key: 'questionnaires', href: '/questionnaires', label: 'שאלונים', icon: '📝' },
   { key: 'mentors', href: '/mentors', label: 'מנחות', icon: '👩‍🏫' },
+  { key: 'logs', href: '/logs', label: 'לוגים', icon: '🧾' },
 ] as const
 
 const SIDEBAR_WIDTH = 230
@@ -37,7 +38,7 @@ body:has(.hm-sidebar) { padding-inline-start: ${SIDEBAR_WIDTH}px; }
 }
 `
 
-export function DashboardHeader({ active }: { active: 'dashboard' | 'participants' | 'activity' | 'content' | 'live' | 'questionnaires' | 'mentors' }) {
+export function DashboardHeader({ active }: { active: 'dashboard' | 'participants' | 'activity' | 'content' | 'live' | 'questionnaires' | 'mentors' | 'logs' }) {
   return (
     <>
       <style>{CSS}</style>
