@@ -6,6 +6,8 @@ import handler from './.open-next/worker.js'
 
 interface CronEnv {
   CRON_SECRET?: string
+  /** מתג בטיחות: ה-crons רצים רק כש-CRONS_ENABLED=true (כל עוד cron-job.org פעיל — לא להפעיל, אחרת הודעות כפולות). */
+  CRONS_ENABLED?: string
 }
 
 // מפתח = ביטוי ה-cron כפי שהוא מוגדר ב-wrangler.jsonc (triggers.crons). חייב להיות זהה בתו-תו.
@@ -20,6 +22,8 @@ export default {
   fetch: handler.fetch,
 
   async scheduled(controller: { cron: string }, env: CronEnv, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    // SECURITY: ברירת מחדל כבויה — אותו Supabase ואותו Make כמו Vercel, ריצה כפולה = הודעות כפולות לנרשמות.
+    if (env.CRONS_ENABLED !== 'true') return
     const path = CRON_ROUTES[controller.cron]
     if (!path || !env.CRON_SECRET) {
       console.error('cron: no route or CRON_SECRET not set', { cron: controller.cron })
