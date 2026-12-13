@@ -25,7 +25,9 @@ export const isProd = engineEnv.NODE_ENV === 'production'
 
 // SECURITY: בלי הבדיקה הזו אפשר לפרוס לפרודקשן עם secrets ברירת-מחדל ידועים מראש.
 const insecureDefaults = [engineEnv.SIGNUP_WEBHOOK_SECRET, engineEnv.MAKE_WEBHOOK_SECRET, engineEnv.CRON_SECRET]
-if (isProd && insecureDefaults.includes('dev-secret-change-me')) {
+// בזמן ה-build (איסוף נתוני דפים) סודות ה-runtime עוד לא קיימים ב-Cloudflare — הבדיקה נשארת מלאה בזמן ריצה.
+const isBuildPhase = process.env.NEXT_PHASE === 'phase-production-build'
+if (isProd && !isBuildPhase && insecureDefaults.includes('dev-secret-change-me')) {
   throw new Error(
     'SIGNUP_WEBHOOK_SECRET / MAKE_WEBHOOK_SECRET / CRON_SECRET חייבים ערך אקראי ייעודי בפרודקשן',
   )
