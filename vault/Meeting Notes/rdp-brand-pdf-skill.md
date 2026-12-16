@@ -28,3 +28,14 @@ Skill `rdp-brand-pdf` builds 1280x720 Hebrew RTL PDFs in RDP brand style (orange
 - **Decisions:** No client names, webhook URLs, sheet IDs, emails or tenant names in the deck. Cost figures are estimates (10–14 ops per lead; Priority API module ~300 NIS/month from a call, to verify).
 - **Notes / Caveats:** Blueprint has plain-text webhook URL, hardcoded personal user login in task creation, and OData `$filter` built by string concatenation from form input. Class name `.p` is the page class: never reuse it for colors (use `pk`).
 - **Related:** [[personal-design-skill]], [[make-issues-dashboard]], [[kramer-pnp-integration]]
+
+### 2026-12-16 — Website deck v2: different direction (Dark Data) [shipped]
+- **What was done:** User said the website deck looked like the distribution deck. Rebuilt it as `pages/dark.html` + `assets/dark.css` (archetype A5: dark ink, hairline borders, Secular One titles, stage columns, timeline, datasheet cards). Logo kept on a white chip.
+- **Decisions:** Changed palette, fonts, shapes, skeleton and texture versus the playful decks, as the skill's variance engine requires. Old playful version kept at `pages/demo.html`.
+- **Notes / Caveats:** Dark background needs the logo on a white chip (logo text is black, never recolor it).
+- **Related:** [[personal-design-skill]]
+
+### 2026-12-16 — Website deck v3: light editorial direction [shipped]
+- **What was done:** User rejected the dark version ("not dark"). Rebuilt as `pages/paper.html` + `assets/paper.css` (archetype A2: warm paper, ink rules, Suez One + Assistant, orange accent). This is the final website deck; dark version kept as `pages/dark.html`, playful as `pages/demo.html`.
+- **Decisions:** Light but different from the playful decks: no cards or pastels, ruled columns instead.
+- **Related:** [[personal-design-skill]]
