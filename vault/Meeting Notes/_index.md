@@ -30,4 +30,7 @@
 - [[make-issues-dashboard]] — webhook receiver + לוח בקרה לתקלות סנריו מ-Make.com (make-issues/) — Hono+React+Neon, בפרודקשן
 - [[make-mcp-connection]] — חיבור MCP ברמת הפרויקט מול Make.com (`.mcp.json`, OAuth), עדיין דורש אישור בטרמינל
 - [[orian-courier-transportation-api]] — Orian CourierExpert™ API — הזמנות הובלה, תוויות, מעקב חבילות, PUDO (שלב תיעוד/curl בלבד)
+- [[kramer-pnp-integration]] — ממשק קרמר ↔ Pick and Pack ב-Make: PO, GRV, העברת מלאי, B2B, שריון (תיקיית "קרמר")
 - [[group-buy-promo-video]] — סרטון פרומו HyperFrames לאוטומציות קבוצות הרכישה של ארץ-קיר (videos/group-buy-promo/)
+- [[personal-design-skill]] — סקיל עיצוב אישי: כיוון עיצובי ייחודי לכל פרויקט (ארכיטיפים, פונטים עבריים, מנוע שונות)
+- [[rdp-brand-pdf-skill]] — סקיל rdp-brand-pdf (PDF במיתוג RDP) + דמו PDF "ממשק הפצה" (Make)
