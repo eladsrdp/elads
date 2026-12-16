@@ -8,6 +8,7 @@ Skill `rdp-brand-pdf` builds 1280x720 Hebrew RTL PDFs in RDP brand style (orange
 - Measure real cost of the single merged scenario (current numbers are estimates).
 - Priority screenshots for page 6 (maybe page 4).
 - Make scenario 5888203 has a plain-text Bearer token in an HTTP module header. Move it to a Make connection and rotate it.
+- Website deck: who owns the URL→SKU conversion table? Policy for unidentified customer? Need an opportunity screenshot for page 7.
 
 ## Session Log
 
@@ -39,3 +40,9 @@ Skill `rdp-brand-pdf` builds 1280x720 Hebrew RTL PDFs in RDP brand style (orange
 - **What was done:** User rejected the dark version ("not dark"). Rebuilt as `pages/paper.html` + `assets/paper.css` (archetype A2: warm paper, ink rules, Suez One + Assistant, orange accent). This is the final website deck; dark version kept as `pages/dark.html`, playful as `pages/demo.html`.
 - **Decisions:** Light but different from the playful decks: no cards or pastels, ruled columns instead.
 - **Related:** [[personal-design-skill]]
+
+### 2026-12-17 — Website deck v4: sales opportunities + URL→SKU mapping [shipped]
+- **What was done:** Rebuilt the website deck as `Output/website-to-priority/pages/opps.html` (9 pages, paper style). It opens a sales opportunity, not a task. The opportunity goes on a SKU or a SKU family, based on the page URL of the form. Page 3 says RDP gives a webhook; the website developer must put a form on each page and send the full page URL.
+- **Decisions:** Webhook URL is delivered separately as a secret. Mapping uses a URL→SKU/family conversion table (exact match, then prefix, then general). Unknown customer: open on "unidentified customer" or create new (client decides). Estimates: 11–15 ops per lead; Priority API module ~300 NIS/month, to verify.
+- **Notes / Caveats:** Estimates not measured. Page 7 has a placeholder for an opportunity screenshot. No client names, URLs or IDs in the deck.
+- **Related:** [[personal-design-skill]], [[kramer-pnp-integration]]
