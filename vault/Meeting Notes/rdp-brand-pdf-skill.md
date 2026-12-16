@@ -22,3 +22,9 @@ Skill `rdp-brand-pdf` builds 1280x720 Hebrew RTL PDFs in RDP brand style (orange
 - **Decisions:** Cost is an estimate: about 12 ops / 10 credits per shipment creation, 20–22 ops / 18–20 credits total per shipment. User approved it. Screenshots page (page 6) stays empty until user sends images.
 - **Notes / Caveats:** Estimate not measured in a real run. Page checks done with Chrome headless screenshots (pages 1, 2, 5 checked; 3, 4, 6 not).
 - **Related:** [[personal-design-skill]], [[kramer-pnp-integration]]
+
+### 2026-12-16 — Playful redesign + website-to-Priority deck [shipped]
+- **What was done:** Restyled the distribution deck with `fun.css` v2 (archetype A7 on RDP brand: pastel lanes, dot grid, orange squiggle under key word, stickers). Built a second 7-page deck "ממשק מהאתר לפריוריטי" from 6 Make blueprints of another client (lead form → log → customer lookup by tax id then phone → create customer/contact → task). Output in `Output/website-to-priority/`.
+- **Decisions:** No client names, webhook URLs, sheet IDs, emails or tenant names in the deck. Cost figures are estimates (10–14 ops per lead; Priority API module ~300 NIS/month from a call, to verify).
+- **Notes / Caveats:** Blueprint has plain-text webhook URL, hardcoded personal user login in task creation, and OData `$filter` built by string concatenation from form input. Class name `.p` is the page class: never reuse it for colors (use `pk`).
+- **Related:** [[personal-design-skill]], [[make-issues-dashboard]], [[kramer-pnp-integration]]
