@@ -35,3 +35,4 @@
 - [[personal-design-skill]] — סקיל עיצוב אישי: כיוון עיצובי ייחודי לכל פרויקט (ארכיטיפים, פונטים עבריים, מנוע שונות)
 - [[rdp-brand-pdf-skill]] — סקיל rdp-brand-pdf (PDF במיתוג RDP) + דמו PDF "ממשק הפצה" (Make)
 - [[rdpri-services-connection]] — חיבור ל-GitHub הארגוני (rdp-team) ולשרת ה-MCP לפיתוח Priority
+- [[timeless-setup]] — התקנת Timeless ב-Windows וחיבור הפגישות והתמלולים ל-Claude Code דרך ה-CLI
